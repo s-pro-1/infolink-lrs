@@ -38,3 +38,18 @@ Nothing here is verified Infolink policy. Items marked **ASK** need a real answe
 - Per-user upload limit: 20 per hour (configurable). Download counts exclude the uploader's own downloads.
 - Not built yet (later increments): notification to the uploader on approve/reject (Increment 4), reporting
   resources (Increment 5), in-browser PDF preview (future).
+
+## Increment 3 decisions
+- Videos are YouTube only. We store the 11-character video id and rebuild every URL from it; links to other sites,
+  look-alike domains, playlists and channels are refused.
+- Playback uses the youtube-nocookie.com embed (privacy-enhanced mode). Thumbnails load from i.ytimg.com, so YouTube's
+  servers see the viewer's IP address when a video list is shown. Remove thumbnails if that is unacceptable.
+- The title is fetched server-side from YouTube's public oEmbed endpoint and fails soft (offline, private video, timeout).
+  Set VIDEO_FETCH_TITLES=false to disable.
+- Videos have no file, so there is no virus scan; the moderator must watch the video before approving.
+- The same video cannot be active (pending, approved or hidden) twice for one course; it can be re-shared after a rejection.
+- "Most popular" sorts by downloads plus views. A video view is counted once per browser session and not for the uploader.
+- No automatic check that a video still exists on YouTube later. Moderators can hide a broken one.
+- Semester filter is not built: courses are not linked to a semester in the data model yet.
+- "Highest rated" sorting arrives with ratings in Increment 4.
+- Download history shows the user's 50 latest downloads; items that were hidden or rejected later show as unavailable.

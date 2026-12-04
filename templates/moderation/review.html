@@ -10,6 +10,16 @@
 
   <div class="lr-grid">
     <div>
+      {% if resource.is_video %}
+      <section class="lr-section">
+        <h2>The video</h2>
+        {% if resource.embed_url %}
+        <div class="lr-embed"><iframe src="{{ resource.embed_url }}" title="{{ resource.title }}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" allow="encrypted-media; picture-in-picture"></iframe></div>
+        {% endif %}
+        <p class="mt-2 mb-1"><a href="{{ resource.video_url }}" target="_blank" rel="noopener noreferrer">Open on YouTube</a></p>
+        <p class="lr-help">There is no file to scan. Watch the video and check that it is appropriate and relevant to {{ resource.course.code }} before approving.</p>
+      </section>
+      {% else %}
       <section class="lr-section">
         <h2>The file</h2>
         <dl class="lr-facts">
@@ -32,6 +42,7 @@
         </div>
         <p class="lr-help mt-2">The scan finds viruses. It cannot tell whether content is appropriate or relevant, so open the file and check it yourself.</p>
       </section>
+      {% endif %}
 
       <section class="lr-section">
         <h2>Description and course</h2>

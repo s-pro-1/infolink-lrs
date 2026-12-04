@@ -1,0 +1,4 @@
+<nav class="lr-tabs" aria-label="What are you sharing?">
+  <a href="{% url 'resources:upload' %}"{% if active == 'document' %} aria-current="page"{% endif %}>Document</a>
+  <a href="{% url 'resources:share_video' %}"{% if active == 'video' %} aria-current="page"{% endif %}>YouTube video</a>
+</nav>

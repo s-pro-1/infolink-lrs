@@ -2,6 +2,7 @@
 {% if user.is_authenticated %}
   <a href="{% url 'core:dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
   <a href="{% url 'resources:browse' %}"{% if request.resolver_match.url_name == 'browse' %} aria-current="page"{% endif %}>Browse</a>
+  <a href="{% url 'resources:videos' %}"{% if request.resolver_match.url_name == 'videos' %} aria-current="page"{% endif %}>Videos</a>
   {% if user.is_student or user.is_lecturer %}
   <a href="{% url 'resources:upload' %}"{% if request.resolver_match.url_name == 'upload' %} aria-current="page"{% endif %}>Upload</a>
   <a href="{% url 'resources:mine' %}"{% if request.resolver_match.url_name == 'mine' %} aria-current="page"{% endif %}>My uploads</a>

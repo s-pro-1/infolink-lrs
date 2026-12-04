@@ -17,7 +17,7 @@
       <td><a href="{% url 'moderation:review' r.pk %}">{{ r.title }}</a><br><span class="lr-type">{{ r.type_label }}</span> <span class="lr-muted small">{{ r.size_label }}</span></td>
       <td>{{ r.course.code }}</td>
       <td>{{ r.uploader.username }}</td>
-      <td><span class="lr-pill {% if r.scan_status == 'pending' %}scanpending{% else %}{{ r.scan_status }}{% endif %}">{{ r.get_scan_status_display }}</span></td>
+      <td>{% if r.is_video %}<span class="lr-muted small">Link only, watch it</span>{% else %}<span class="lr-pill {% if r.scan_status == 'pending' %}scanpending{% else %}{{ r.scan_status }}{% endif %}">{{ r.get_scan_status_display }}</span>{% endif %}</td>
       <td>{{ r.created_at|date:"j M, H:i" }}</td>
       <td><a class="lr-btn lr-ghost" href="{% url 'moderation:review' r.pk %}">Review</a></td>
     </tr>

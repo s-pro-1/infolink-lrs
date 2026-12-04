@@ -4,6 +4,7 @@
 <div class="lr-inner lr-page">
   <div class="lr-pagehead"><h1>Upload material</h1></div>
   <div class="lr-measure">
+    {% include "resources/_upload_tabs.html" with active="document" %}
     <p class="lr-muted">A moderator reviews every file before other students can see it. Until then only you and moderators can open it.</p>
     <form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
       {% include "accounts/_form.html" with form=form %}

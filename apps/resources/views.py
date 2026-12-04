@@ -6,45 +6,81 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
-from apps.academics.models import Course
+from apps.academics.models import Course, Department
 
-from .forms import ResourceUploadForm
+from .forms import ResourceUploadForm, VideoSubmitForm
 from .models import Resource, ResourceCategory, ResourceDownload
-from .services import create_resource
+from .services import create_resource, create_video
+
+SORT_CHOICES = [("new", "Newest"), ("popular", "Most popular")]
 
 
-@login_required
-def browse(request):
-    """Approved resources only. Pending, rejected and hidden items never appear here."""
+def _listing(request, fixed_kind=None):
+    """Shared by Browse (documents and videos) and Videos. Approved items only:
+    pending, rejected and hidden items never appear in any list."""
+    get = request.GET
+    kind = fixed_kind or (get.get("kind") if get.get("kind") in ("document", "video") else "")
+    q = get.get("q", "").strip()
+    chosen = {name: get.get(name, "") for name in ("course", "category", "department")}
+    sort = get.get("sort") if get.get("sort") in dict(SORT_CHOICES) else "new"
+
     qs = Resource.objects.approved().select_related("course", "category").prefetch_related("tags")
-    q = request.GET.get("q", "").strip()
-    course_id = request.GET.get("course", "")
-    category_id = request.GET.get("category", "")
+    if kind:
+        qs = qs.filter(kind=kind)
     qs = qs.search(q)
-    if course_id.isdigit():
-        qs = qs.filter(course_id=course_id)
-    if category_id.isdigit():
-        qs = qs.filter(category_id=category_id)
-    page = Paginator(qs, 12).get_page(request.GET.get("page"))
-    params = request.GET.copy()
+    if chosen["course"].isdigit():
+        qs = qs.filter(course_id=chosen["course"])
+    if chosen["category"].isdigit():
+        qs = qs.filter(category_id=chosen["category"])
+    if chosen["department"].isdigit():
+        qs = qs.filter(course__department_id=chosen["department"])
+    if sort == "popular":  # downloads for documents, views for videos
+        qs = qs.annotate(popularity=F("download_count") + F("view_count")).order_by("-popularity", "-created_at")
+    else:
+        qs = qs.order_by("-created_at")
+
+    page = Paginator(qs, 12).get_page(get.get("page"))
+    params = get.copy()
     params.pop("page", None)
+    is_videos = fixed_kind == "video"
     return render(request, "resources/browse.html", {
-        "page": page, "q": q, "course_id": course_id, "category_id": category_id,
+        "page": page, "q": q, "chosen": chosen, "kind": kind, "sort": sort, "sort_choices": SORT_CHOICES,
+        "is_videos": is_videos, "heading": "Video tutorials" if is_videos else "Browse materials",
         "courses": Course.objects.filter(is_active=True).order_by("code"),
         "categories": ResourceCategory.objects.filter(is_active=True),
+        "departments": Department.objects.select_related("campus").order_by("name"),
+        "has_filters": bool(q or kind and not fixed_kind or any(chosen.values())),
         "querystring": params.urlencode(),
     })
 
 
 @login_required
+def browse(request):
+    return _listing(request)
+
+
+@login_required
+def videos(request):
+    return _listing(request, "video")
+
+
+def _upload_gate(request):
+    """Return a redirect when this user may not upload, otherwise None."""
+    if request.user.can_upload:
+        return None
+    if request.user.is_moderator:
+        messages.info(request, "Moderators review material. Uploading is for students and lecturers.")
+    else:
+        messages.warning(request, "Uploading opens once an administrator has verified your account.")
+    return redirect("core:dashboard")
+
+
+@login_required
 @require_http_methods(["GET", "POST"])
 def upload(request):
-    if not request.user.can_upload:
-        if request.user.is_moderator:
-            messages.info(request, "Moderators review material. Uploading is for students and lecturers.")
-        else:
-            messages.warning(request, "Uploading opens once an administrator has verified your account.")
-        return redirect("core:dashboard")
+    blocked = _upload_gate(request)
+    if blocked:
+        return blocked
     form = ResourceUploadForm(request.POST or None, request.FILES or None, user=request.user)
     if request.method == "POST" and form.is_valid():
         resource = create_resource(
@@ -61,9 +97,33 @@ def upload(request):
 
 
 @login_required
+@require_http_methods(["GET", "POST"])
+def share_video(request):
+    blocked = _upload_gate(request)
+    if blocked:
+        return blocked
+    form = VideoSubmitForm(request.POST or None, user=request.user)
+    if request.method == "POST" and form.is_valid():
+        create_video(
+            user=request.user, video_id=form.video_id, title=form.cleaned_data["title"],
+            description=form.cleaned_data["description"], course=form.cleaned_data["course"],
+            category=form.cleaned_data["category"], tags=form.cleaned_data["tags"])
+        messages.success(request, "Video submitted. A moderator will watch it before it is shared.")
+        return redirect("resources:mine")
+    return render(request, "resources/share_video.html", {"form": form})
+
+
+@login_required
 def my_uploads(request):
     items = Resource.objects.filter(uploader=request.user).select_related("course", "category")
     return render(request, "resources/mine.html", {"items": items})
+
+
+@login_required
+def download_history(request):
+    entries = (ResourceDownload.objects.filter(user=request.user)
+               .select_related("resource", "resource__course")[:50])
+    return render(request, "resources/history.html", {"entries": entries})
 
 
 def _visible_or_404(request, pk):
@@ -73,13 +133,28 @@ def _visible_or_404(request, pk):
     return resource
 
 
+def _count_view(request, resource):
+    """Count a video view once per browser session; own and unapproved views are ignored."""
+    if not (resource.is_video and resource.is_approved and resource.uploader_id != request.user.id):
+        return
+    seen = set(request.session.get("viewed_videos", []))
+    if str(resource.pk) in seen:
+        return
+    Resource.objects.filter(pk=resource.pk).update(view_count=F("view_count") + 1)
+    resource.view_count += 1
+    seen.add(str(resource.pk))
+    request.session["viewed_videos"] = list(seen)[-200:]
+
+
 @login_required
 def detail(request, pk):
     resource = _visible_or_404(request, pk)
+    _count_view(request, resource)
+    related = (Resource.objects.approved().filter(course=resource.course, kind=resource.kind)
+               .exclude(pk=resource.pk).select_related("course", "category")[:4])
     return render(request, "resources/detail.html", {
-        "resource": resource,
-        "can_download": bool(resource.file),
-        "tags": resource.tags.all(),
+        "resource": resource, "can_download": bool(resource.file),
+        "tags": resource.tags.all(), "related": related,
     })
 
 

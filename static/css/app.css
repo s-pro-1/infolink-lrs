@@ -162,7 +162,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
 
 /* ---------- resources ---------- */
-.lr-toolbar { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: .6rem; margin-bottom: 1.25rem; align-items: end; }
+.lr-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .6rem; margin-bottom: 1.25rem; align-items: end; }
 .lr-toolbar label { font-weight: 600; font-size: .875rem; display: block; margin-bottom: .2rem; }
 .lr-toolbar .form-control, .lr-toolbar .form-select { border: 1.5px solid #9fb2ac; border-radius: var(--radius); }
 @media (max-width: 767.98px) { .lr-toolbar { grid-template-columns: 1fr; } }
@@ -197,3 +197,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .lr-btn.lr-danger:hover { background: var(--danger); color: #fff; }
 .lr-pager { display: flex; gap: .75rem; align-items: center; margin-top: 1.5rem; }
 .lr-badge { background: var(--mark); color: var(--mark-ink); font-weight: 700; border-radius: 999px; padding: 0 .5rem; font-size: .8rem; margin-left: .35rem; }
+
+/* ---------- videos ---------- */
+.lr-card.lr-video { border-left-color: var(--mark); }
+.lr-thumb { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: var(--green-100); margin-bottom: .35rem; }
+.lr-embed { position: relative; width: 100%; max-width: 48rem; aspect-ratio: 16 / 9; background: #000; border-radius: var(--radius); overflow: hidden; }
+.lr-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }

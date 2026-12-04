@@ -18,6 +18,8 @@ def _require_state(resource, allowed, action):
 def can_approve(resource):
     """Approve only files that passed the scan. The one exception is development
     mode, where no scanner may be installed (ALLOW_APPROVE_WITHOUT_SCAN)."""
+    if resource.is_video:
+        return True  # a link has no file to scan; the moderator watches it instead
     if not resource.file:
         return False
     if resource.scan_status == Resource.ScanStatus.CLEAN:

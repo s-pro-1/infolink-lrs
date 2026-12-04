@@ -65,6 +65,14 @@
         <a class="lr-btn lr-ghost lr-block mt-2" href="{% url 'accounts:profile' %}">Edit profile</a>
         {% endif %}
       </section>
+      <section class="lr-section">
+        <h2>My activity</h2>
+        <ul class="lr-steps">
+          <li><a href="{% url 'resources:mine' %}">My uploads</a></li>
+          <li><a href="{% url 'resources:history' %}">Download history</a></li>
+          <li><a href="{% url 'resources:videos' %}">Video tutorials</a></li>
+        </ul>
+      </section>
     </aside>
   </div>
   {% else %}

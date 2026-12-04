@@ -16,6 +16,13 @@ from apps.resources.scanning import ClamAVScanner, ScanResult
 from apps.resources.services import create_resource, parse_tags
 from apps.resources.validators import validate_upload
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from unittest import mock
+import json
+
+from apps.academics.models import Course as CourseModel
+from apps.resources import video as video_mod
+from apps.resources.services import create_video
 
 PW = "Str0ng-pass-phrase!"
 
@@ -52,7 +59,7 @@ class StorageMixin:
     def setUp(self):
         super().setUp()
         self.tmp = tempfile.mkdtemp()
-        self._ov = override_settings(PRIVATE_MEDIA_ROOT=self.tmp, RESOURCE_SCANNER="")
+        self._ov = override_settings(PRIVATE_MEDIA_ROOT=self.tmp, RESOURCE_SCANNER="", VIDEO_FETCH_TITLES=False)
         self._ov.enable()
         self.addCleanup(self._ov.disable)
         self.addCleanup(shutil.rmtree, self.tmp, True)
@@ -298,7 +305,7 @@ class BrowseTests(Fixture):
         self.assertIn("Normalization", get(q="sql"))  # tag search
         self.assertIn("Routing", get(course=self.course2.id))
         self.assertNotIn("Normalization", get(course=self.course2.id))
-        self.assertIn("No materials match your search", get(q="zzzz"))
+        self.assertIn("Nothing matches your search", get(q="zzzz"))
 
     def test_pagination(self):
         for i in range(15):
@@ -422,3 +429,303 @@ class ModerationTests(Fixture):
         self.assertEqual(self.client.get(reverse("admin:core_auditlog_change", args=[entry.pk])).status_code, 200)
         self.assertEqual(self.client.get(reverse("admin:core_auditlog_add")).status_code, 403)
         self.assertEqual(self.client.post(reverse("admin:core_auditlog_delete", args=[entry.pk]), {"post": "yes"}).status_code, 403)
+
+
+VID = "dQw4w9WgXcQ"
+
+
+class ParseYouTubeTests(TestCase):
+    def test_valid_link_formats(self):
+        for url in [
+            f"https://www.youtube.com/watch?v={VID}", f"http://youtube.com/watch?v={VID}&t=30s&list=PLx",
+            f"https://m.youtube.com/watch?v={VID}", f"https://youtu.be/{VID}", f"https://youtu.be/{VID}?si=abc",
+            f"https://www.youtube.com/shorts/{VID}", f"https://www.youtube.com/embed/{VID}",
+            f"https://www.youtube.com/live/{VID}", f"youtube.com/watch?v={VID}", f"  https://youtu.be/{VID}  ",
+        ]:
+            self.assertEqual(video_mod.parse_youtube_url(url), VID, url)
+
+    def test_invalid_links_rejected(self):
+        for url in [
+            "", "   ", "not a url", "https://vimeo.com/12345678901", f"https://example.com/watch?v={VID}",
+            f"https://youtube.com.evil.com/watch?v={VID}", f"https://evilyoutube.com/watch?v={VID}",
+            f"https://notyoutu.be/{VID}", f"https://youtube.com@evil.com/watch?v={VID}",
+            f"https://user:pw@www.youtube.com/watch?v={VID}", f"https://www.youtube.com:8080/watch?v={VID}",
+            f"javascript:alert(1)//youtube.com/watch?v={VID}", f"ftp://www.youtube.com/watch?v={VID}",
+            "https://www.youtube.com/playlist?list=PLabcdefghijk", "https://www.youtube.com/@somechannel",
+            "https://www.youtube.com/watch?v=short", "https://www.youtube.com/watch?v=" + "a" * 12,
+            "https://www.youtube.com/watch?v=<script>al", "https://www.youtube.com/watch",
+            "https://youtu.be/", "https://www.youtube.com/watch?v=" + VID + "x" * 400,
+        ]:
+            with self.assertRaises(ValidationError, msg=url):
+                video_mod.parse_youtube_url(url)
+
+    def test_urls_are_rebuilt_from_the_id(self):
+        self.assertEqual(video_mod.canonical_url(VID), f"https://www.youtube.com/watch?v={VID}")
+        self.assertEqual(video_mod.thumbnail_url(VID), f"https://i.ytimg.com/vi/{VID}/hqdefault.jpg")
+
+    def test_fetch_title_disabled_returns_none(self):
+        with override_settings(VIDEO_FETCH_TITLES=False):
+            self.assertIsNone(video_mod.fetch_title(VID))
+
+    @override_settings(VIDEO_FETCH_TITLES=True)
+    def test_fetch_title_reads_oembed_and_fails_soft(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = json.dumps({"title": "Normalization in 10 minutes"}).encode()
+        with mock.patch("apps.resources.video.urllib.request.urlopen", return_value=response) as opened:
+            self.assertEqual(video_mod.fetch_title(VID), "Normalization in 10 minutes")
+            requested = opened.call_args[0][0].full_url
+            self.assertTrue(requested.startswith("https://www.youtube.com/oembed?"))
+        with mock.patch("apps.resources.video.urllib.request.urlopen", side_effect=OSError("offline")):
+            self.assertIsNone(video_mod.fetch_title(VID))
+        bad = mock.MagicMock()
+        bad.__enter__.return_value.read.return_value = b"not json"
+        with mock.patch("apps.resources.video.urllib.request.urlopen", return_value=bad):
+            self.assertIsNone(video_mod.fetch_title(VID))
+
+
+class VideoFlowTests(Fixture):
+    def post_video(self, user, url=f"https://www.youtube.com/watch?v={VID}", **over):
+        self.client.force_login(user)
+        body = {"video_url": url, "title": "Intro video", "course": self.course.id, "category": self.cat.id,
+                "description": "", "tags": "sql", "declaration": "on"}
+        body.update(over)
+        return self.client.post(reverse("resources:share_video"), body)
+
+    def video(self, vid=VID, status=Resource.Status.PENDING, user=None, course=None, title="A video"):
+        v = create_video(user=user or self.alice, video_id=vid, title=title, description="",
+                         course=course or self.course, category=self.cat, tags="")
+        if status != Resource.Status.PENDING:
+            v.status = status
+            v.save()
+        return v
+
+    def test_verified_user_submits_pending_video_with_derived_fields(self):
+        r = self.post_video(self.alice)
+        self.assertRedirects(r, reverse("resources:mine"))
+        v = Resource.objects.get()
+        self.assertEqual((v.kind, v.status, v.uploader), ("video", "pending", self.alice))
+        self.assertEqual(v.video_id, VID)
+        self.assertEqual(v.video_url, f"https://www.youtube.com/watch?v={VID}")
+        self.assertEqual(v.thumbnail_url, f"https://i.ytimg.com/vi/{VID}/hqdefault.jpg")
+        self.assertEqual(v.embed_url, f"https://www.youtube-nocookie.com/embed/{VID}")
+        self.assertFalse(v.file)
+        self.assertEqual(list(v.tags.values_list("name", flat=True)), ["sql"])
+        self.assertTrue(AuditLog.objects.filter(action="resource.submit_video").exists())
+
+    def test_unverified_and_moderator_cannot_submit(self):
+        for user in (self.unverified, self.mod):
+            self.post_video(user)
+        self.assertFalse(Resource.objects.exists())
+
+    def test_user_title_is_kept_and_blank_title_uses_fetched_then_fallback(self):
+        self.post_video(self.alice, title="My own title")
+        self.assertEqual(Resource.objects.get().title, "My own title")
+        Resource.objects.all().delete()
+        with mock.patch("apps.resources.services.fetch_title", return_value="Title from YouTube"):
+            self.post_video(self.alice, title="")
+        self.assertEqual(Resource.objects.get().title, "Title from YouTube")
+        Resource.objects.all().delete()
+        self.post_video(self.alice, title="")  # fetching disabled in tests -> fallback
+        self.assertEqual(Resource.objects.get().title, f"YouTube video {VID}")
+
+    def test_invalid_link_shows_message_and_stores_nothing(self):
+        r = self.post_video(self.alice, url="https://vimeo.com/123")
+        self.assertContains(r, "Enter a YouTube video link")
+        self.assertFalse(Resource.objects.exists())
+
+    def test_declaration_required(self):
+        r = self.post_video(self.alice, declaration="")
+        self.assertContains(r, "relevant and that you may share it")
+        self.assertFalse(Resource.objects.exists())
+
+    def test_duplicate_video_for_same_course_rejected_but_other_course_allowed(self):
+        self.post_video(self.alice)
+        r = self.post_video(self.bob)
+        self.assertContains(r, "already been shared for this course")
+        self.assertEqual(Resource.objects.count(), 1)
+        self.post_video(self.bob, course=self.course2.id)
+        self.assertEqual(Resource.objects.count(), 2)
+
+    def test_database_blocks_duplicate_active_video_but_not_after_rejection(self):
+        first = self.video()
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                self.video()
+        first.status = Resource.Status.REJECTED
+        first.save()
+        self.video()  # allowed again once the first one is rejected
+
+    @override_settings(UPLOADS_PER_HOUR=1)
+    def test_video_and_document_share_the_hourly_limit(self):
+        self.make()
+        r = self.post_video(self.alice)
+        self.assertContains(r, "limit of 1 uploads per hour")
+
+    def test_pending_video_visible_only_to_uploader_and_moderator(self):
+        v = self.video()
+        for user, code in [(self.alice, 200), (self.mod, 200), (self.bob, 404)]:
+            self.client.force_login(user)
+            self.assertEqual(self.client.get(reverse("resources:detail", args=[v.pk])).status_code, code, user)
+
+    def test_video_has_no_downloadable_file(self):
+        v = self.video(status=Resource.Status.APPROVED)
+        self.client.force_login(self.bob)
+        self.assertEqual(self.client.get(reverse("resources:download", args=[v.pk])).status_code, 404)
+
+    @override_settings(ALLOW_APPROVE_WITHOUT_SCAN=False)
+    def test_moderator_can_approve_video_without_scan(self):
+        v = self.video()
+        self.client.force_login(self.mod)
+        self.assertContains(self.client.get(reverse("moderation:review", args=[v.pk])), "youtube-nocookie.com/embed/" + VID)
+        self.client.post(reverse("moderation:approve", args=[v.pk]))
+        v.refresh_from_db()
+        self.assertEqual(v.status, Resource.Status.APPROVED)
+
+    def test_students_cannot_approve_video(self):
+        v = self.video()
+        self.client.force_login(self.bob)
+        self.assertEqual(self.client.post(reverse("moderation:approve", args=[v.pk])).status_code, 403)
+
+    def test_queue_lists_pending_video(self):
+        self.video(title="Waiting video")
+        self.client.force_login(self.mod)
+        html = self.client.get(reverse("moderation:queue")).content.decode()
+        self.assertIn("Waiting video", html)
+        self.assertIn("VIDEO", html)
+
+    def test_videos_page_lists_only_approved_videos(self):
+        self.video(vid="aaaaaaaaaaa", status=Resource.Status.APPROVED, title="Shown video")
+        self.video(vid="bbbbbbbbbbb", status=Resource.Status.PENDING, title="Waiting video")
+        self.video(vid="ccccccccccc", status=Resource.Status.HIDDEN, title="Hidden video")
+        self.make(status=Resource.Status.APPROVED, title="A document")
+        self.client.force_login(self.bob)
+        html = self.client.get(reverse("resources:videos")).content.decode()
+        self.assertIn("Shown video", html)
+        for hidden in ("Waiting video", "Hidden video", "A document"):
+            self.assertNotIn(hidden, html)
+
+    def test_detail_embeds_privacy_player_and_links_to_original(self):
+        v = self.video(status=Resource.Status.APPROVED)
+        self.client.force_login(self.bob)
+        html = self.client.get(reverse("resources:detail", args=[v.pk])).content.decode()
+        self.assertIn(f'src="https://www.youtube-nocookie.com/embed/{VID}"', html)
+        self.assertNotIn('src="https://www.youtube.com/embed', html)
+        self.assertIn(f'href="https://www.youtube.com/watch?v={VID}"', html)
+        self.assertIn('rel="noopener noreferrer"', html)
+        self.assertIn("sandbox=", html)
+
+    def test_titles_are_escaped(self):
+        self.video(status=Resource.Status.APPROVED, title="<script>alert(1)</script>")
+        self.client.force_login(self.bob)
+        html = self.client.get(reverse("resources:videos")).content.decode()
+        self.assertNotIn("<script>alert(1)</script>", html)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
+
+    def test_views_counted_once_per_session_and_not_for_uploader(self):
+        v = self.video(status=Resource.Status.APPROVED)
+        url = reverse("resources:detail", args=[v.pk])
+        self.client.force_login(self.bob)
+        self.client.get(url)
+        self.client.get(url)
+        v.refresh_from_db()
+        self.assertEqual(v.view_count, 1)
+        other = self.client_class()
+        other.force_login(self.alice)  # the uploader
+        other.get(url)
+        v.refresh_from_db()
+        self.assertEqual(v.view_count, 1)
+
+    def test_pending_video_view_not_counted_for_moderator(self):
+        v = self.video()
+        self.client.force_login(self.mod)
+        self.client.get(reverse("resources:detail", args=[v.pk]))
+        v.refresh_from_db()
+        self.assertEqual(v.view_count, 0)
+
+    def test_related_videos_share_the_course_and_exclude_itself_and_unapproved(self):
+        main = self.video(vid="aaaaaaaaaaa", status=Resource.Status.APPROVED, title="Main one")
+        self.video(vid="bbbbbbbbbbb", status=Resource.Status.APPROVED, title="Sibling video")
+        self.video(vid="ccccccccccc", status=Resource.Status.PENDING, title="Pending sibling")
+        self.video(vid="ddddddddddd", status=Resource.Status.APPROVED, course=self.course2, title="Other course video")
+        self.client.force_login(self.bob)
+        html = self.client.get(reverse("resources:detail", args=[main.pk])).content.decode()
+        self.assertIn("Sibling video", html)
+        for absent in ("Pending sibling", "Other course video"):
+            self.assertNotIn(absent, html)
+
+    def test_my_uploads_shows_video_status_and_reason(self):
+        v = self.video(title="My clip")
+        mod.reject(v, self.mod, "Not related to this course")
+        self.client.force_login(self.alice)
+        html = self.client.get(reverse("resources:mine")).content.decode()
+        self.assertIn("My clip", html)
+        self.assertIn("Not related to this course", html)
+
+
+class SortingFilteringTests(Fixture):
+    def titles(self, **params):
+        self.client.force_login(self.bob)
+        page = self.client.get(reverse("resources:browse"), params).context["page"]
+        return [r.title for r in page.object_list]
+
+    def test_popular_sort_uses_downloads_plus_views(self):
+        a = self.make(title="Doc five", status=Resource.Status.APPROVED)
+        b = self.make(title="Doc one", status=Resource.Status.APPROVED)
+        c = create_video(user=self.alice, video_id=VID, title="Video ten", description="",
+                         course=self.course, category=self.cat, tags="")
+        c.status = Resource.Status.APPROVED
+        c.save()
+        Resource.objects.filter(pk=a.pk).update(download_count=5)
+        Resource.objects.filter(pk=b.pk).update(download_count=1)
+        Resource.objects.filter(pk=c.pk).update(view_count=10)
+        self.assertEqual(self.titles(sort="popular"), ["Video ten", "Doc five", "Doc one"])
+        self.assertEqual(self.titles(sort="new")[0], "Video ten")  # newest first
+
+    def test_unknown_sort_falls_back_to_newest(self):
+        self.make(title="First", status=Resource.Status.APPROVED)
+        self.make(title="Second", status=Resource.Status.APPROVED)
+        self.assertEqual(self.titles(sort="; drop table"), ["Second", "First"])
+
+    def test_kind_filter(self):
+        self.make(title="Doc", status=Resource.Status.APPROVED)
+        v = create_video(user=self.alice, video_id=VID, title="Vid", description="",
+                         course=self.course, category=self.cat, tags="")
+        v.status = Resource.Status.APPROVED
+        v.save()
+        self.assertEqual(self.titles(kind="video"), ["Vid"])
+        self.assertEqual(self.titles(kind="document"), ["Doc"])
+        self.assertEqual(sorted(self.titles(kind="anything")), ["Doc", "Vid"])
+
+    def test_department_filter(self):
+        dept2 = Department.objects.create(campus=self.dept.campus, name="Dept Two")
+        c3 = Course.objects.create(department=dept2, code="Z1", title="Zed")
+        self.make(title="In dept one", status=Resource.Status.APPROVED)
+        self.make(title="In dept two", status=Resource.Status.APPROVED, course=c3)
+        self.assertEqual(self.titles(department=dept2.id), ["In dept two"])
+
+
+class DownloadHistoryTests(Fixture):
+    def test_history_lists_own_downloads_and_marks_unavailable(self):
+        r = self.make(title="Study guide", status=Resource.Status.APPROVED)
+        self.client.force_login(self.bob)
+        self.client.get(reverse("resources:download", args=[r.pk])).close()
+        html = self.client.get(reverse("resources:history")).content.decode()
+        self.assertIn("Study guide", html)
+        self.assertIn(reverse("resources:detail", args=[r.pk]), html)
+        mod.hide(r, self.mod)
+        html = self.client.get(reverse("resources:history")).content.decode()
+        self.assertIn("no longer available", html)
+        self.assertNotIn(reverse("resources:detail", args=[r.pk]), html)
+
+    def test_history_is_private_and_has_empty_state(self):
+        r = self.make(status=Resource.Status.APPROVED, title="Bobs download")
+        self.client.force_login(self.bob)
+        self.client.get(reverse("resources:download", args=[r.pk])).close()
+        self.client.force_login(self.alice)
+        html = self.client.get(reverse("resources:history")).content.decode()
+        self.assertNotIn("Bobs download", html)
+        self.assertIn("No downloads yet", html)
+
+    def test_history_requires_login(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("resources:history")).status_code, 302)

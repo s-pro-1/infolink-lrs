@@ -47,7 +47,7 @@ def review(request, pk):
     return render(request, "moderation/review.html", {
         "resource": resource, "can_approve": services.can_approve(resource),
         "tags": resource.tags.all(),
-        "dev_unscanned": resource.scan_status != Resource.ScanStatus.CLEAN,
+        "dev_unscanned": not resource.is_video and resource.scan_status != Resource.ScanStatus.CLEAN,
     })
 
 

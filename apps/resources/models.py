@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.utils.text import slugify
 
 from .storage import get_private_storage
+from .video import ID_RE
 
 
 class ResourceCategory(models.Model):
@@ -71,7 +72,12 @@ class Resource(models.Model):
         INFECTED = "infected", "Threat found"
         UNAVAILABLE = "unavailable", "Scanner unavailable"
 
+    class Kind(models.TextChoices):
+        DOCUMENT = "document", "Document"
+        VIDEO = "video", "Video"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.DOCUMENT)
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True, max_length=2000)
     course = models.ForeignKey("academics.Course", on_delete=models.PROTECT, related_name="resources")
@@ -85,6 +91,12 @@ class Resource(models.Model):
     mime_type = models.CharField(max_length=100)
     file_size = models.PositiveBigIntegerField(default=0)
     sha256 = models.CharField(max_length=64, blank=True)
+
+    # Videos are links, not files: nothing is stored on our server.
+    video_id = models.CharField(max_length=11, blank=True)
+    video_url = models.URLField(max_length=200, blank=True)
+    thumbnail_url = models.URLField(max_length=200, blank=True)
+    view_count = models.PositiveIntegerField(default=0)
 
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     scan_status = models.CharField(max_length=12, choices=ScanStatus.choices, default=ScanStatus.PENDING)
@@ -103,6 +115,14 @@ class Resource(models.Model):
         indexes = [
             models.Index(fields=["status", "-created_at"]),
             models.Index(fields=["course", "status"]),
+            models.Index(fields=["kind", "status", "-created_at"]),
+        ]
+        constraints = [
+            # The same video cannot be shared twice for the same course while it is active.
+            models.UniqueConstraint(
+                fields=["course", "video_id"],
+                condition=Q(kind="video", status__in=["pending", "approved", "hidden"]),
+                name="uniq_active_video_per_course"),
         ]
 
     def __str__(self):
@@ -113,11 +133,24 @@ class Resource(models.Model):
         return self.status == self.Status.APPROVED
 
     @property
+    def is_video(self):
+        return self.kind == self.Kind.VIDEO
+
+    @property
+    def embed_url(self):
+        """Privacy-friendly embed address, rebuilt from the validated id only."""
+        if self.is_video and ID_RE.match(self.video_id or ""):
+            return f"https://www.youtube-nocookie.com/embed/{self.video_id}"
+        return ""
+
+    @property
     def type_label(self):
-        return self.extension.upper()
+        return "VIDEO" if self.is_video else self.extension.upper()
 
     @property
     def size_label(self):
+        if self.is_video:
+            return ""
         size = float(self.file_size)
         for unit in ("B", "KB", "MB"):
             if size < 1024 or unit == "MB":

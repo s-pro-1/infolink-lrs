@@ -105,6 +105,9 @@ PRIVATE_MEDIA_ROOT = Path(env("PRIVATE_MEDIA_ROOT", str(BASE_DIR / "private_medi
 MAX_UPLOAD_MB = int(env("MAX_UPLOAD_MB", "20"))
 UPLOADS_PER_HOUR = int(env("UPLOADS_PER_HOUR", "20"))
 
+# Videos: try to fill the title from YouTube's public oEmbed endpoint (fails soft).
+VIDEO_FETCH_TITLES = env_bool("VIDEO_FETCH_TITLES", True)
+
 # Malware scanning. Leave RESOURCE_SCANNER empty when no scanner is available:
 # files then stay "pending" and unscanned (never marked safe).
 RESOURCE_SCANNER = env("RESOURCE_SCANNER", "")  # e.g. apps.resources.scanning.ClamAVScanner

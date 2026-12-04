@@ -3,7 +3,7 @@
 A learning resource sharing platform with personalized recommendations, built as a
 final-year project for Infolink University College (initial campus: Hawassa).
 
-**Status:** Increments 1-2 complete (accounts, roles, academic structure, profiles, document upload, validation, malware-scan hook, moderation).
+**Status:** Increments 1-3 complete (accounts, roles, academic structure, profiles, document upload, validation, malware-scan hook, moderation, YouTube video tutorials, sorting, download history).
 See `docs/ROADMAP.md` for what comes next.
 
 ## Stack
@@ -35,6 +35,12 @@ could not check; in production this is off.
 
 Optional ClamAV (Fedora): `sudo dnf install clamd clamav-update`, then set
 `RESOURCE_SCANNER=apps.resources.scanning.ClamAVScanner` and `CLAMAV_HOST=127.0.0.1` (or `CLAMAV_UNIX_SOCKET`) in `.env`.
+
+## Videos
+Verified students and lecturers can share a **YouTube link** (Upload page, "YouTube video" tab). Nothing is copied:
+the app stores only the video id, plays it with YouTube's privacy-enhanced embed, and links to the original.
+The title is filled from YouTube when possible (you can edit it). Videos go through the same moderation queue; the
+moderator watches the embedded video before approving. Set `VIDEO_FETCH_TITLES=false` to stop the server contacting YouTube.
 
 ## Tests
 ```bash

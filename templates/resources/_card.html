@@ -1,10 +1,17 @@
-<article class="lr-card">
+<article class="lr-card{% if r.is_video %} lr-video{% endif %}">
+  {% if r.is_video and r.thumbnail_url %}
+  <a href="{% url 'resources:detail' r.pk %}" tabindex="-1" aria-hidden="true"><img class="lr-thumb" src="{{ r.thumbnail_url }}" alt="" loading="lazy" width="480" height="270"></a>
+  {% endif %}
   <h3><a href="{% url 'resources:detail' r.pk %}">{{ r.title }}</a></h3>
   <p><strong>{{ r.course.code }}</strong> &middot; {{ r.category.name }}</p>
   {% if r.description %}<p>{{ r.description|truncatechars:110 }}</p>{% endif %}
   <div class="lr-meta">
     <span class="lr-type">{{ r.type_label }}</span>
+    {% if r.is_video %}
+    <span>{{ r.view_count }} view{{ r.view_count|pluralize }}</span>
+    {% else %}
     <span>{{ r.size_label }}</span>
     <span>{{ r.download_count }} download{{ r.download_count|pluralize }}</span>
+    {% endif %}
   </div>
 </article>
