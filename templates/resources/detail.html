@@ -21,10 +21,58 @@
         {% if resource.description %}<p class="lr-measure">{{ resource.description|linebreaksbr }}</p>{% endif %}
         <div class="lr-actions">
           {% if can_download %}<a class="lr-btn" href="{% url 'resources:download' resource.pk %}">Download ({{ resource.size_label }})</a>{% endif %}
+          {% if resource.is_approved %}
+          <form method="post" action="{% url 'interactions:toggle_bookmark' resource.pk %}">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            {% if resource.pk in bookmarked_ids %}<button class="lr-btn lr-ghost" type="submit" aria-pressed="true">&#10003; Saved - remove</button>
+            {% else %}<button class="lr-btn lr-ghost" type="submit" aria-pressed="false">Save for later</button>{% endif %}
+          </form>
+          {% endif %}
           {% if user.is_moderator %}<a class="lr-btn lr-ghost" href="{% url 'moderation:review' resource.pk %}">Open in review</a>{% endif %}
         </div>
         {% if tags %}<p class="mt-3 mb-0">{% for t in tags %}<span class="lr-type me-1">{{ t.name }}</span>{% endfor %}</p>{% endif %}
       </section>
+      {% if resource.is_approved %}
+      <section class="lr-section" id="reviews">
+        <h2>Ratings and reviews</h2>
+        {% if resource.rating_count %}
+        <p class="lr-bigrating"><span aria-hidden="true">&#9733;</span> <strong>{{ resource.avg_rating|floatformat:1 }}</strong> out of 5
+          <span class="lr-muted">from {{ resource.rating_count }} rating{{ resource.rating_count|pluralize }}</span></p>
+        {% else %}<p class="lr-muted">No ratings yet.</p>{% endif %}
+
+        {% if rating_block %}
+        <p class="lr-help">{{ rating_block }}</p>
+        {% else %}
+        <form method="post" action="{% url 'interactions:rate' resource.pk %}" class="lr-reviewform">{% csrf_token %}
+          <div class="mb-2"><label for="{{ rating_form.value.id_for_label }}">{{ rating_form.value.label }}</label>{{ rating_form.value }}</div>
+          <div class="mb-2"><label for="{{ rating_form.text.id_for_label }}">{{ rating_form.text.label }}</label>{{ rating_form.text }}
+            <span class="lr-help">{{ rating_form.text.help_text }}</span></div>
+          <div class="lr-actions"><button class="lr-btn" type="submit">{% if my_rating %}Update my rating{% else %}Submit rating{% endif %}</button></div>
+        </form>
+        {% if my_rating %}
+        <form method="post" action="{% url 'interactions:remove_rating' resource.pk %}" class="mt-2">{% csrf_token %}
+          <button class="lr-link" type="submit">Remove my rating and review</button></form>
+        {% endif %}
+        {% endif %}
+
+        {% if reviews %}
+        <ul class="lr-reviews">
+          {% for rv in reviews %}
+          <li{% if rv.is_hidden %} class="hidden"{% endif %}>
+            <div class="lr-reviewhead"><strong>{{ rv.user.first_name|default:rv.user.username }}</strong>
+              <span class="lr-muted">{{ rv.updated_at|date:"j M Y" }}</span></div>
+            {% if rv.is_hidden %}<p class="lr-help">Hidden by a moderator{% if rv.user == user %} - only you and moderators can see this{% endif %}.</p>{% endif %}
+            <p>{{ rv.text|linebreaksbr }}</p>
+            {% if user.is_moderator %}
+            <form method="post" action="{% if rv.is_hidden %}{% url 'interactions:restore_review' rv.pk %}{% else %}{% url 'interactions:hide_review' rv.pk %}{% endif %}">{% csrf_token %}
+              <button class="lr-link" type="submit">{% if rv.is_hidden %}Restore review{% else %}Hide review{% endif %}</button></form>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </section>
+      {% endif %}
       {% if related %}
       <section class="lr-section">
         <h2>More for {{ resource.course.code }}</h2>

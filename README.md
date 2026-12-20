@@ -76,5 +76,8 @@ apps/
   academics/  campus, department, program, course, semester, enrollment
   resources/  upload, validation, scanning, private storage, browse, download
   moderation/ review queue, approve/reject/hide, rules
+  interactions/    bookmarks, ratings, reviews (and moderator hiding)
+  notifications/   in-platform notifications, admin announcements
+  recommendations/ scoring engine, impression/click tracking, For-you page
 docs/       architecture, assumptions, roadmap
 ```

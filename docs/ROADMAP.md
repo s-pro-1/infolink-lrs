@@ -5,8 +5,8 @@
 | 1 | Foundation, settings split, custom user + roles, academic models, registration/login/profile, course selection, tests | **Done** |
 | 2 | Document upload + validation (extension, signature, size), private storage, ClamAV hook, moderation queue | **Done** |
 | 3 | Video links (YouTube), video discovery page, sorting (newest/popular), kind and department filters, download history | **Done** |
-| 4 | Content-based recommendations (configurable weights), bookmarks, ratings, reviews, notifications, highest-rated sort | Next |
-| 5 | Admin dashboard and analytics, reports, audit log, security hardening | |
+| 4 | Content-based recommendations (configurable weights), bookmarks, ratings, reviews, notifications, highest-rated sort | **Done** |
+| 5 | Admin dashboard and analytics, resource reporting, security hardening, privacy/acceptable-use page; candidate: department moderators, trusted-uploader auto-approve, advisory AI summary | Next |
 | 6 | Full test pass on PostgreSQL, deployment, report chapters, demo | |
 
 Each increment must end with working, tested functionality before the next begins.

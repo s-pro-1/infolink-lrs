@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Notifications - {{ PLATFORM_NAME }}{% endblock %}
+{% block content %}
+<div class="lr-inner lr-page">
+  <div class="lr-pagehead d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <h1>Notifications</h1>
+    {% if unread_notifications %}
+    <form method="post" action="{% url 'notifications:mark_all_read' %}">{% csrf_token %}<button class="lr-btn lr-ghost" type="submit">Mark all as read</button></form>
+    {% endif %}
+  </div>
+  {% if page.object_list %}
+  <ul class="lr-notes">
+    {% for n in page.object_list %}
+    <li class="{% if not n.is_read %}unread{% endif %}">
+      <div>
+        <strong>{% if n.url %}<a href="{% url 'notifications:open' n.pk %}">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %}</strong>
+        {% if not n.is_read %}<span class="lr-pill pending">New</span>{% endif %}
+        {% if n.message %}<p>{{ n.message }}</p>{% endif %}
+      </div>
+      <span class="lr-muted">{{ n.created_at|date:"j M, H:i" }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if page.has_other_pages %}
+  <nav class="lr-pager" aria-label="Pages">
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">&larr; Newer</a>{% endif %}
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Older &rarr;</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="lr-empty"><strong>You are all caught up</strong>
+    Updates about your uploads and new material for your courses appear here.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}For you - {{ PLATFORM_NAME }}{% endblock %}
+{% block content %}
+<div class="lr-inner lr-page">
+  <div class="lr-pagehead"><h1>For you</h1></div>
+  {% if cold_start %}
+  <div class="lr-flash info">We do not know much about you yet, so these are the most popular and newest materials.
+    {% if user.is_student %}<a href="{% url 'accounts:profile' %}">Add your courses and interests</a> to get picks that fit you.{% endif %}</div>
+  {% endif %}
+
+  <section class="lr-section"><h2>Picked for you</h2>
+    {% if sections.foryou %}<div class="lr-cards">{% for r in sections.foryou %}{% include "resources/_card.html" with src="foryou" %}{% endfor %}</div>
+    {% else %}<p class="lr-muted">Nothing to recommend yet. Approved material will show up here.</p>{% endif %}</section>
+
+  {% if sections.videos %}
+  <section class="lr-section"><h2>Videos you may like</h2>
+    <div class="lr-cards">{% for r in sections.videos %}{% include "resources/_card.html" with src="videos" %}{% endfor %}</div></section>
+  {% endif %}
+
+  {% if sections.courses %}
+  <section class="lr-section"><h2>For your courses</h2>
+    <div class="lr-cards">{% for r in sections.courses %}{% include "resources/_card.html" with src="courses" %}{% endfor %}</div></section>
+  {% endif %}
+
+  {% if sections.popular %}
+  <section class="lr-section"><h2>Popular right now</h2>
+    <div class="lr-cards">{% for r in sections.popular %}{% include "resources/_card.html" with src="popular" %}{% endfor %}</div></section>
+  {% endif %}
+
+  {% if sections.recent %}
+  <section class="lr-section"><h2>Recently added</h2>
+    <div class="lr-cards">{% for r in sections.recent %}{% include "resources/_card.html" with src="recent" %}{% endfor %}</div></section>
+  {% endif %}
+</div>
+{% endblock %}

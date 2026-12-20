@@ -3,6 +3,7 @@ from django.db import connection
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 
+from apps.recommendations import engine, tracking
 from apps.resources.models import Resource
 
 
@@ -38,6 +39,11 @@ def dashboard(request):
                               .filter(course__in=enrolled)
                               .select_related("course", "category").order_by("-created_at")[:6]),
         )
+        picks = engine.recommended_for_you(user, 4)
+        vids = engine.recommended_videos(user, 3)
+        tracking.record_impressions(user, picks, "foryou")
+        tracking.record_impressions(user, vids, "videos")
+        ctx.update(picks=picks, video_picks=vids)
     if user.is_moderator:
         ctx["pending_count"] = Resource.objects.filter(status=Resource.Status.PENDING).count()
     return render(request, "core/dashboard.html", ctx)

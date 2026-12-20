@@ -27,7 +27,7 @@
     <details class="lr-menu">
       <summary>Menu</summary>
       <nav class="lr-nav" aria-label="Main (mobile)">
-        {% include "_nav_links.html" %}
+        {% include "_nav_links.html" with mobile=True %}
       </nav>
     </details>
   </div>
@@ -43,7 +43,16 @@
 </main>
 
 <footer class="lr-footer">
-  <div class="lr-inner">{{ PLATFORM_NAME }} for {{ INSTITUTION_NAME }}</div>
+  <div class="lr-inner">{{ PLATFORM_NAME }} for {{ INSTITUTION_NAME }} &middot; <a href="{% url 'core:about' %}">About</a></div>
 </footer>
+<script>
+  // Close the account menu when clicking elsewhere or pressing Escape.
+  (function () {
+    var menu = document.querySelector("details.lr-dropdown");
+    if (!menu) return;
+    document.addEventListener("click", function (e) { if (!menu.contains(e.target)) menu.removeAttribute("open"); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") menu.removeAttribute("open"); });
+  })();
+</script>
 </body>
 </html>

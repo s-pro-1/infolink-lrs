@@ -1,9 +1,10 @@
 <article class="lr-card{% if r.is_video %} lr-video{% endif %}">
   {% if r.is_video and r.thumbnail_url %}
-  <a href="{% url 'resources:detail' r.pk %}" tabindex="-1" aria-hidden="true"><img class="lr-thumb" src="{{ r.thumbnail_url }}" alt="" loading="lazy" width="480" height="270"></a>
+  <a href="{% url 'resources:detail' r.pk %}{% if src %}?src={{ src }}{% endif %}" tabindex="-1" aria-hidden="true"><img class="lr-thumb" src="{{ r.thumbnail_url }}" alt="" loading="lazy" width="480" height="270"></a>
   {% endif %}
-  <h3><a href="{% url 'resources:detail' r.pk %}">{{ r.title }}</a></h3>
+  <h3><a href="{% url 'resources:detail' r.pk %}{% if src %}?src={{ src }}{% endif %}">{{ r.title }}</a></h3>
   <p><strong>{{ r.course.code }}</strong> &middot; {{ r.category.name }}</p>
+  {% if r.reason %}<p class="lr-reason">{{ r.reason }}</p>{% endif %}
   {% if r.description %}<p>{{ r.description|truncatechars:110 }}</p>{% endif %}
   <div class="lr-meta">
     <span class="lr-type">{{ r.type_label }}</span>
@@ -13,5 +14,16 @@
     <span>{{ r.size_label }}</span>
     <span>{{ r.download_count }} download{{ r.download_count|pluralize }}</span>
     {% endif %}
+    {% if r.rating_count %}<span class="lr-stars" title="{{ r.avg_rating|floatformat:1 }} out of 5 from {{ r.rating_count }} rating{{ r.rating_count|pluralize }}"><span aria-hidden="true">&#9733;</span> {{ r.avg_rating|floatformat:1 }} <span class="lr-muted">({{ r.rating_count }})</span><span class="visually-hidden"> out of 5 stars</span></span>{% endif %}
   </div>
+  {% if r.is_approved %}
+  <form method="post" action="{% url 'interactions:toggle_bookmark' r.pk %}" class="lr-saveform">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    {% if r.pk in bookmarked_ids %}
+    <button class="lr-savebtn saved" type="submit" aria-pressed="true">&#10003; Saved<span class="visually-hidden">: {{ r.title }}. Press to remove.</span></button>
+    {% else %}
+    <button class="lr-savebtn" type="submit" aria-pressed="false">Save<span class="visually-hidden">: {{ r.title }}</span></button>
+    {% endif %}
+  </form>
+  {% endif %}
 </article>

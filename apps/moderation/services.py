@@ -3,6 +3,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from apps.core import audit
+from apps.notifications import services as notifications
 from apps.resources.models import Resource
 
 
@@ -38,6 +39,7 @@ def approve(resource, moderator):
     resource.reviewed_by, resource.reviewed_at = moderator, timezone.now()
     resource.save(update_fields=["status", "rejection_reason", "reviewed_by", "reviewed_at"])
     audit.record(moderator, "resource.approve", resource, resource.title)
+    notifications.resource_approved(resource)
 
 
 def reject(resource, moderator, reason):
@@ -50,6 +52,7 @@ def reject(resource, moderator, reason):
     resource.reviewed_by, resource.reviewed_at = moderator, timezone.now()
     resource.save(update_fields=["status", "rejection_reason", "reviewed_by", "reviewed_at"])
     audit.record(moderator, "resource.reject", resource, reason)
+    notifications.resource_rejected(resource, resource.rejection_reason)
 
 
 def hide(resource, moderator):

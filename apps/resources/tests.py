@@ -331,9 +331,13 @@ class BrowseTests(Fixture):
         self.make(title="For my course", status=Resource.Status.APPROVED)
         self.make(title="Other course", status=Resource.Status.APPROVED, course=self.course2)
         self.client.force_login(self.bob)
-        html = self.client.get(reverse("core:dashboard")).content.decode()
+        response = self.client.get(reverse("core:dashboard"))
+        html = response.content.decode()
         self.assertIn("For my course", html)
-        self.assertNotIn("Other course", html)
+        # Recommendations may legitimately suggest the same-department course, so
+        # check the dedicated "Materials for your courses" list, not the whole page.
+        titles = [r.title for r in response.context["course_materials"]]
+        self.assertEqual(titles, ["For my course"])
 
 
 class ModerationTests(Fixture):

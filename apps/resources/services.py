@@ -71,6 +71,8 @@ def quarantine_infected(resource, detail):
     resource.reviewed_at = timezone.now()
     resource.save(update_fields=["file", "status", "rejection_reason", "reviewed_at"])
     audit.record(None, "resource.quarantined", resource, detail)
+    from apps.notifications import services as notifications  # local import avoids a circular import
+    notifications.resource_quarantined(resource)
 
 
 def create_video(*, user, video_id, title, description, course, category, tags):

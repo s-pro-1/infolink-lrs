@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Saved - {{ PLATFORM_NAME }}{% endblock %}
+{% block content %}
+<div class="lr-inner lr-page">
+  <div class="lr-pagehead"><h1>Saved</h1></div>
+  {% if page.object_list %}
+  <div class="lr-cards">{% for b in page.object_list %}{% with r=b.resource %}{% include "resources/_card.html" %}{% endwith %}{% endfor %}</div>
+  {% if page.has_other_pages %}
+  <nav class="lr-pager" aria-label="Pages">
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">&larr; Previous</a>{% endif %}
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next &rarr;</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="lr-empty"><strong>Nothing saved yet</strong>
+    Press Save on any material to keep it here for later.
+    <div class="mt-3"><a class="lr-btn" href="{% url 'resources:browse' %}">Browse materials</a></div></div>
+  {% endif %}
+</div>
+{% endblock %}

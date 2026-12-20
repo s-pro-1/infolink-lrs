@@ -98,6 +98,13 @@ class Resource(models.Model):
     thumbnail_url = models.URLField(max_length=200, blank=True)
     view_count = models.PositiveIntegerField(default=0)
 
+    # Rating summary, kept up to date by apps.interactions.services.
+    # rating_score is a Bayesian average: few ratings pull it toward 3.0 so one
+    # 5-star vote cannot outrank a resource with fifty 4.6-star votes.
+    avg_rating = models.FloatField(default=0)
+    rating_count = models.PositiveIntegerField(default=0)
+    rating_score = models.FloatField(default=0)
+
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     scan_status = models.CharField(max_length=12, choices=ScanStatus.choices, default=ScanStatus.PENDING)
     scan_detail = models.CharField(max_length=200, blank=True)

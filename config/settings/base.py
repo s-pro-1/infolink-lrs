@@ -33,6 +33,9 @@ INSTALLED_APPS = [
     "apps.academics",
     "apps.resources",
     "apps.moderation",
+    "apps.interactions",
+    "apps.notifications",
+    "apps.recommendations",
 ]
 
 MIDDLEWARE = [
@@ -60,6 +63,8 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.core.context_processors.branding",
+                "apps.notifications.context_processors.unread",
+                "apps.interactions.context_processors.bookmarks",
             ],
         },
     },
@@ -117,6 +122,25 @@ CLAMAV_UNIX_SOCKET = env("CLAMAV_UNIX_SOCKET", "")
 CLAMAV_TIMEOUT = int(env("CLAMAV_TIMEOUT", "20"))
 # Moderators may approve a file whose scan was unavailable. Development only.
 ALLOW_APPROVE_WITHOUT_SCAN = False
+
+# ---- Recommendations ---------------------------------------------------------
+# Every number below is a tunable weight, not a hidden rule. Change them here
+# (or in the environment-specific settings file) and the ranking changes.
+RECOMMENDATION_WEIGHTS = {
+    "course": 40,        # resource belongs to a course the student takes
+    "program": 25,       # course belongs to the student's program
+    "department": 15,    # course belongs to the student's department
+    "level": 10,         # course level equals the student's current level
+    "interest": 8,       # per interest keyword found in the title/tags/description
+    "interest_cap": 3,   # at most this many interest matches are counted
+    "behavior": 2.0,     # multiplier for affinity learned from bookmarks/ratings/downloads/views
+    "popularity": 5,     # maximum points from downloads + views (log scale)
+    "recency": 5,        # maximum points for a brand-new resource
+    "recency_days": 60,  # after this many days the recency bonus is zero
+    "quality": 4,        # maximum points from the Bayesian rating score
+}
+RECOMMENDATION_CANDIDATES = 500
+INTERACTION_RETENTION_DAYS = 180   # impressions/clicks older than this are purged
 
 # Institution branding is configuration, not hardcoded identity.
 PLATFORM_NAME = env("PLATFORM_NAME", "Learning Resource Hub")

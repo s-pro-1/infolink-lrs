@@ -53,3 +53,12 @@ Nothing here is verified Infolink policy. Items marked **ASK** need a real answe
 - Semester filter is not built: courses are not linked to a semester in the data model yet.
 - "Highest rated" sorting arrives with ratings in Increment 4.
 - Download history shows the user's 50 latest downloads; items that were hidden or rejected later show as unavailable.
+
+## Increment 4 assumptions
+- Recommendations are content-based (profile + behaviour + popularity + recency + rating quality). Collaborative filtering and machine learning are deliberately not used: a single college has too little interaction data at the start, and every recommendation must be explainable.
+- All scoring weights are settings (RECOMMENDATION_WEIGHTS); the values are starting points, not tuned on real data.
+- Ratings use a Bayesian average (prior mean 3.0, weight 3) so one 5-star vote does not outrank many good votes.
+- Only verified students and lecturers may rate; uploaders cannot rate their own work; moderators review, they do not rate.
+- Reviews show first name or username only. A hidden review stays hidden even if its author edits it.
+- Impressions, clicks and views are kept 180 days (INTERACTION_RETENTION_DAYS); purge with `python manage.py purge_interactions`.
+- Notifications are in-platform only (no email). Announcements are sent from the Django admin.

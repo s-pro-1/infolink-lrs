@@ -1,18 +1,22 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import F
+from django.db.models import F, Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
 from apps.academics.models import Course, Department
+from apps.interactions.forms import RatingForm
+from apps.interactions.models import Rating, Review
+from apps.interactions.services import rating_block_reason
+from apps.recommendations import engine, tracking
 
 from .forms import ResourceUploadForm, VideoSubmitForm
 from .models import Resource, ResourceCategory, ResourceDownload
 from .services import create_resource, create_video
 
-SORT_CHOICES = [("new", "Newest"), ("popular", "Most popular")]
+SORT_CHOICES = [("new", "Newest"), ("popular", "Most popular"), ("rated", "Highest rated")]
 
 
 def _listing(request, fixed_kind=None):
@@ -36,6 +40,8 @@ def _listing(request, fixed_kind=None):
         qs = qs.filter(course__department_id=chosen["department"])
     if sort == "popular":  # downloads for documents, views for videos
         qs = qs.annotate(popularity=F("download_count") + F("view_count")).order_by("-popularity", "-created_at")
+    elif sort == "rated":  # Bayesian score, so one lucky 5-star vote does not win
+        qs = qs.order_by("-rating_score", "-rating_count", "-created_at")
     else:
         qs = qs.order_by("-created_at")
 
@@ -150,11 +156,25 @@ def _count_view(request, resource):
 def detail(request, pk):
     resource = _visible_or_404(request, pk)
     _count_view(request, resource)
-    related = (Resource.objects.approved().filter(course=resource.course, kind=resource.kind)
-               .exclude(pk=resource.pk).select_related("course", "category")[:4])
+    tracking.record_view(request.user, resource)
+    src = request.GET.get("src", "")
+    if src:
+        tracking.record_click(request.user, resource, src)
+    related = engine.related_resources(resource, 4)
+    tracking.record_impressions(request.user, related, "related")
+
+    # Ratings and reviews. Hidden reviews are visible only to moderators and to their own author.
+    reviews = resource.reviews.select_related("user")
+    if not request.user.is_moderator:
+        reviews = reviews.filter(Q(is_hidden=False) | Q(user=request.user))
+    mine = Rating.objects.filter(user=request.user, resource=resource).first()
+    my_review = Review.objects.filter(user=request.user, resource=resource).first()
+    form = RatingForm(initial={"value": mine.value if mine else None, "text": my_review.text if my_review else ""})
     return render(request, "resources/detail.html", {
         "resource": resource, "can_download": bool(resource.file),
-        "tags": resource.tags.all(), "related": related,
+        "tags": resource.tags.all(), "related": related, "src": "related",
+        "reviews": reviews, "my_rating": mine, "rating_form": form,
+        "rating_block": rating_block_reason(request.user, resource),
     })
 
 
