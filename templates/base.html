@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500..700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="{% static 'css/app.css' %}" rel="stylesheet">
+  <link href="{% static 'css/app.css' %}?v={{ ASSET_VERSION }}" rel="stylesheet">
 </head>
 <body class="d-flex flex-column min-vh-100">
 <a class="visually-hidden-focusable" href="#main">Skip to content</a>
@@ -65,7 +65,8 @@
   (function () {
     var root = document.documentElement;
     var mq = window.matchMedia("(prefers-color-scheme: dark)");
-    var labels = { auto: "Theme: Auto", light: "Theme: Light", dark: "Theme: Dark" };
+    var labels = { auto: "\u25D0 Auto", light: "\u2600 Light", dark: "\u263E Dark" };
+    var names = { auto: "Theme: Auto", light: "Theme: Light", dark: "Theme: Dark" };
     function current() { var t = root.getAttribute("data-theme"); return t === "light" || t === "dark" ? t : "auto"; }
     function apply() {
       var c = current();
@@ -75,7 +76,8 @@
       if (meta) meta.setAttribute("content", dark ? "#08130f" : "#0b3d33");
       document.querySelectorAll("[data-theme-toggle]").forEach(function (b) {
         b.textContent = labels[c];
-        b.setAttribute("aria-label", labels[c] + ". Press to change.");
+        b.setAttribute("aria-label", names[c] + ". Press to change.");
+        b.setAttribute("title", names[c] + " (press to change)");
       });
     }
     function save(c) {

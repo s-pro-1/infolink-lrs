@@ -180,6 +180,11 @@ RECOMMENDATION_CANDIDATES = 500
 INTERACTION_RETENTION_DAYS = 180   # impressions/clicks older than this are purged
 
 # Institution branding is configuration, not hardcoded identity.
+# Added to the stylesheet link so a browser never keeps showing an old stylesheet after an update.
+try:
+    ASSET_VERSION = str(int((BASE_DIR / "static" / "css" / "app.css").stat().st_mtime))
+except OSError:
+    ASSET_VERSION = "1"
 PLATFORM_NAME = env("PLATFORM_NAME", "Learning Resource Hub")
 INSTITUTION_NAME = env("INSTITUTION_NAME", "Infolink University College")
 PRIMARY_COLOR = env("PRIMARY_COLOR", "#1f4e79")

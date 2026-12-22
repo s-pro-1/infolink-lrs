@@ -92,3 +92,4 @@ Nothing here is verified Infolink policy. Items marked **ASK** need a real answe
 - Bootstrap, Google Fonts and the theme script still load from the internet; the Bootstrap dark theme is switched with `data-bs-theme`.
 - Contrast of the main text/background pairs was checked by calculation (at least 4.5:1) in both themes. No formal accessibility audit or screen-reader test was done.
 - Colours are defined as roles (--bar, --btn, --link, --warn-bg ...) in one place in `static/css/app.css`; a different institution colour set means changing those tokens.
+- After a CSS update, browsers may keep an old stylesheet; the stylesheet link carries a version (`ASSET_VERSION`, from the file's modification time) to prevent that. In production, hashed file names do the same job.
