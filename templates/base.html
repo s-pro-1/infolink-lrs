@@ -4,6 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b3d33">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    // Runs before the page is painted so there is no light flash for dark-mode users.
+    // The choice (light / dark) is kept in this browser only; with no choice we follow the device.
+    (function () {
+      var choice = null;
+      try { choice = localStorage.getItem("lr-theme"); } catch (e) {}
+      var root = document.documentElement;
+      if (choice === "light" || choice === "dark") root.setAttribute("data-theme", choice);
+      var dark = choice ? choice === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+      root.setAttribute("data-bs-theme", dark ? "dark" : "light");
+    })();
+  </script>
   <title>{% block title %}{{ PLATFORM_NAME }}{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,11 +36,13 @@
     {% comment %}Same links twice: inline on wide screens, in a no-JavaScript <details> menu on phones.{% endcomment %}
     <nav class="lr-nav" aria-label="Main">
       {% include "_nav_links.html" %}
+      <button type="button" class="lr-link lr-theme-toggle" data-theme-toggle></button>
     </nav>
     <details class="lr-menu">
       <summary>Menu</summary>
       <nav class="lr-nav" aria-label="Main (mobile)">
         {% include "_nav_links.html" with mobile=True %}
+        <button type="button" class="lr-link lr-theme-toggle" data-theme-toggle></button>
       </nav>
     </details>
   </div>
@@ -45,6 +60,36 @@
 <footer class="lr-footer">
   <div class="lr-inner">{{ PLATFORM_NAME }} for {{ INSTITUTION_NAME }} &middot; <a href="{% url 'core:about' %}">About</a> &middot; <a href="{% url 'core:privacy' %}">Privacy</a> &middot; <a href="{% url 'core:acceptable_use' %}">Acceptable use</a></div>
 </footer>
+<script>
+  // Theme button: Auto (follow device) -> Light -> Dark -> Auto. Stored in this browser only.
+  (function () {
+    var root = document.documentElement;
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    var labels = { auto: "Theme: Auto", light: "Theme: Light", dark: "Theme: Dark" };
+    function current() { var t = root.getAttribute("data-theme"); return t === "light" || t === "dark" ? t : "auto"; }
+    function apply() {
+      var c = current();
+      var dark = c === "auto" ? mq.matches : c === "dark";
+      root.setAttribute("data-bs-theme", dark ? "dark" : "light");
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", dark ? "#08130f" : "#0b3d33");
+      document.querySelectorAll("[data-theme-toggle]").forEach(function (b) {
+        b.textContent = labels[c];
+        b.setAttribute("aria-label", labels[c] + ". Press to change.");
+      });
+    }
+    function save(c) {
+      if (c === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", c);
+      try { if (c === "auto") localStorage.removeItem("lr-theme"); else localStorage.setItem("lr-theme", c); } catch (e) {}
+      apply();
+    }
+    document.querySelectorAll("[data-theme-toggle]").forEach(function (b) {
+      b.addEventListener("click", function () { save({ auto: "light", light: "dark", dark: "auto" }[current()]); });
+    });
+    if (mq.addEventListener) mq.addEventListener("change", apply);
+    apply();
+  })();
+</script>
 <script>
   // Close the account menu when clicking elsewhere or pressing Escape.
   (function () {

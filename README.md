@@ -69,6 +69,9 @@ Verify users in Django admin: Users -> select -> "Verify selected users".
 - Administrator: everything, including roles, deactivation and the academic structure.
 Staff use **Manage users** (top menu, "Users") to verify lecturers and approve class representative requests.
 
+## Look and theme
+`static/css/app.css` starts with colour tokens for the light and dark palettes (the two dark blocks must stay identical; a test checks this). The header button cycles Auto, Light and Dark. Bubbles are CSS only and live on the landing and sign-in pages.
+
 ## Reports, analytics and limits
 - Any signed-in user can use **Report a problem** on approved material; moderators handle it under **Review -> Reports**.
 - **Analytics** (staff menu) shows usage and moderation numbers, scoped to the moderator's department.

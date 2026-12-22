@@ -85,3 +85,10 @@ Nothing here is verified Infolink policy. Items marked **ASK** need a real answe
 - No Content-Security-Policy yet: pages use inline scripts and styles and CDN assets. Listed as a limitation.
 - Existing accounts created before this increment have no recorded acceptance date.
 - Account self-deletion is not built; the privacy notice says to ask an administrator.
+
+## Increment 5.5 assumptions (look and feel)
+- Dark mode follows the device setting until the person presses the Theme button (Auto -> Light -> Dark). The choice is kept in that browser only (localStorage); it is not stored on the server and does not follow the person to another device.
+- Animation is decoration only: floating bubbles appear only on the landing page and the sign-in / sign-up side panel (fewer on phones), plus short page, card and button transitions. Everything stops when the device asks for reduced motion.
+- Bootstrap, Google Fonts and the theme script still load from the internet; the Bootstrap dark theme is switched with `data-bs-theme`.
+- Contrast of the main text/background pairs was checked by calculation (at least 4.5:1) in both themes. No formal accessibility audit or screen-reader test was done.
+- Colours are defined as roles (--bar, --btn, --link, --warn-bg ...) in one place in `static/css/app.css`; a different institution colour set means changing those tokens.

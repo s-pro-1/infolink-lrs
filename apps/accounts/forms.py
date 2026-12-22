@@ -29,15 +29,15 @@ class RegistrationForm(BootstrapMixin, UserCreationForm):
         choices=[("student", "Student"), ("lecturer", "Lecturer (needs admin verification)")],
         initial="student",
     )
+    staff_note = forms.CharField(
+        required=False, max_length=200, label="Lecturer verification details",
+        help_text="Lecturers only: department or staff details so an administrator can verify you.")
+
     accept_policies = forms.BooleanField(
         required=True, label="I have read and agree to the privacy notice and the acceptable-use rules",
         help_text=mark_safe('Read the <a href="/privacy/" target="_blank" rel="noopener">privacy notice</a> and the '
                             '<a href="/acceptable-use/" target="_blank" rel="noopener">acceptable-use rules</a> first.'),
         error_messages={"required": "Please tick the box to confirm you accept the rules."})
-    staff_note = forms.CharField(
-        required=False, max_length=200, label="Lecturer verification details",
-        help_text="Lecturers only: department or staff details so an administrator can verify you.")
-
     class Meta:
         model = User
         fields = ("username", "first_name", "last_name", "email")
