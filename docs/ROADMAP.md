@@ -8,7 +8,8 @@
 | 4 | Content-based recommendations (configurable weights), bookmarks, ratings, reviews, notifications, highest-rated sort | **Done** |
 | 4.5 | Roles and user management: class representatives, department moderators, Manage users pages, upload-access requests, optional student approval, header/mobile fixes | **Done** |
 | 4.6 | Class representative lifecycle: expiry and renewal, per-section limit, one-step replacement, daily expire job | **Done** |
-| 5 | Admin dashboard and analytics, resource reporting, security hardening, privacy/acceptable-use page; candidate: department moderators, trusted-uploader auto-approve, advisory AI summary | Next |
+| 5 | Resource reporting, staff analytics page, security hardening (rate limits, headers, deploy check), privacy and acceptable-use pages with sign-up acceptance | **Done** |
+| 5.5 | Visual redesign: dark mode, animation, mobile polish | Next |
 | 6 | Full test pass on PostgreSQL, deployment, report chapters, demo | |
 
 Each increment must end with working, tested functionality before the next begins.

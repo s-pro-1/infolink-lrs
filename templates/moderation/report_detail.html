@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Report - {{ PLATFORM_NAME }}{% endblock %}
+{% block content %}
+<div class="lr-inner lr-page">
+  <p><a href="{% url 'moderation:reports' %}">&larr; Back to reports</a></p>
+  <div class="lr-pagehead"><h1>Report on "{{ report.resource.title }}"</h1></div>
+  <div class="lr-grid">
+    <section class="lr-section">
+      <h2>What was reported</h2>
+      <dl class="lr-facts">
+        <dt>Reason</dt><dd>{{ report.get_reason_display }}</dd>
+        <dt>Details</dt><dd>{{ report.details|default:"(none)" }}</dd>
+        <dt>Reported by</dt><dd>{{ report.reporter.username }} on {{ report.created_at|date:"j M Y, H:i" }}</dd>
+        <dt>Material</dt><dd>{{ report.resource.title }} - {{ report.resource.course.code }}, {{ report.resource.get_status_display }}, shared by {{ report.resource.uploader.username }}</dd>
+        {% if other_reports %}<dt>Other reports</dt><dd>{{ other_reports }} more report{{ other_reports|pluralize }} about this item</dd>{% endif %}
+      </dl>
+      <p class="mt-3"><a class="lr-btn lr-ghost" href="{% url 'moderation:review' report.resource.pk %}">Open in review</a>
+        <a class="lr-btn lr-ghost" href="{% url 'resources:detail' report.resource.pk %}">View as a student</a></p>
+    </section>
+    <aside class="lr-section">
+      {% if report.status == 'open' %}
+      <h2>Decide</h2>
+      <form method="post">{% csrf_token %}
+        <label for="note">Note (needed to resolve or hide)</label>
+        <textarea class="form-control mb-2" id="note" name="note" rows="3" maxlength="300"></textarea>
+        <div class="d-grid gap-2">
+          <button class="lr-btn lr-danger" name="action" value="hide" type="submit">Hide the material</button>
+          <button class="lr-btn" name="action" value="resolve" type="submit">Mark as handled</button>
+          <button class="lr-btn lr-ghost" name="action" value="dismiss" type="submit">Dismiss: nothing wrong</button>
+        </div>
+      </form>
+      {% else %}
+      <h2>Outcome</h2>
+      <p>{{ report.get_status_display }} by {{ report.handled_by.username|default:"-" }} on {{ report.handled_at|date:"j M Y" }}.</p>
+      <p class="lr-muted">{{ report.outcome }}</p>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

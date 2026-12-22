@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Analytics - {{ PLATFORM_NAME }}{% endblock %}
+{% block content %}
+<div class="lr-inner lr-page">
+  <div class="lr-pagehead"><h1>Analytics</h1></div>
+  <p class="lr-muted">{% if scope %}Showing the {{ scope.name }} department only.{% else %}Showing the whole platform.{% endif %}
+    Only counts and titles are shown. No names or personal details.</p>
+  <nav class="lr-tabs" aria-label="Time range">
+    {% for r in ranges %}<a href="?days={{ r }}"{% if d.days == r %} aria-current="page"{% endif %}>{{ r }} days</a>{% endfor %}
+  </nav>
+
+  <div class="lr-stats">
+    <div class="lr-stat"><b>{{ d.totals.approved }}</b><span>Approved materials</span></div>
+    <div class="lr-stat"><b>{{ d.totals.pending }}</b><span>Waiting for review</span></div>
+    <div class="lr-stat"><b>{{ d.totals.uploads }}</b><span>Uploads, last {{ d.days }} days</span></div>
+    <div class="lr-stat"><b>{{ d.totals.downloads }}</b><span>Downloads, last {{ d.days }} days</span></div>
+    <div class="lr-stat"><b>{{ d.totals.open_reports }}</b><span><a href="{% url 'moderation:reports' %}">Open reports</a></span></div>
+  </div>
+
+  <div class="lr-grid">
+    <section class="lr-section"><h2>Uploads per week</h2>
+      {% include "core/_weeks.html" with rows=d.uploads_weekly alt="Uploads per week" %}</section>
+    <section class="lr-section"><h2>Downloads per week</h2>
+      {% include "core/_weeks.html" with rows=d.downloads_weekly alt="Downloads per week" %}</section>
+  </div>
+
+  <div class="lr-grid mt-3">
+    <section class="lr-section"><h2>Most downloaded</h2>{% include "core/_barlist.html" with rows=d.top_downloaded %}</section>
+    <section class="lr-section"><h2>Most viewed (all time)</h2>{% include "core/_barlist.html" with rows=d.top_viewed %}</section>
+  </div>
+
+  <div class="lr-grid mt-3">
+    <section class="lr-section"><h2>Best rated</h2>
+      <p class="lr-muted small">Only materials with at least {{ d.min_ratings }} ratings.</p>
+      {% if d.top_rated %}<ol class="mb-0">{% for r in d.top_rated %}<li>{{ r.label }} - <strong>{{ r.n }}</strong>/5 <span class="lr-muted">({{ r.sub }})</span></li>{% endfor %}</ol>
+      {% else %}<p class="lr-muted mb-0">Not enough ratings yet.</p>{% endif %}</section>
+    <section class="lr-section"><h2>Materials by status</h2>{% include "core/_barlist.html" with rows=d.by_status %}</section>
+  </div>
+
+  <div class="lr-grid mt-3">
+    <section class="lr-section"><h2>Approved materials by course</h2>{% include "core/_barlist.html" with rows=d.by_course %}</section>
+    <section class="lr-section"><h2>Approved materials by type</h2>{% include "core/_barlist.html" with rows=d.by_category %}</section>
+  </div>
+
+  {% if d.by_department %}
+  <section class="lr-section mt-3"><h2>Approved materials by department</h2>{% include "core/_barlist.html" with rows=d.by_department %}</section>
+  {% endif %}
+
+  <section class="lr-section mt-3"><h2>Moderation</h2>
+    <p class="mb-1">Average time to a decision: <strong>{% if d.turnaround_hours is None %}no decisions yet{% else %}{{ d.turnaround_hours }} hours{% endif %}</strong></p>
+    <p class="mb-0">Oldest waiting: <strong>{% if d.oldest_pending %}{{ d.oldest_pending.title }} ({{ d.oldest_pending_days }} day{{ d.oldest_pending_days|pluralize }}){% else %}nothing is waiting{% endif %}</strong></p>
+  </section>
+
+  <section class="lr-section mt-3"><h2>Do recommendations work?</h2>
+    <p class="lr-muted small">Click rate = how often a shown suggestion was opened. It tells us if the suggestions are useful; it does not prove they are right.</p>
+    {% if d.rec_ctr %}
+    <div class="lr-tablewrap"><table class="lr-table"><thead><tr><th>Where shown</th><th>Shown</th><th>Opened</th><th>Click rate</th></tr></thead>
+      <tbody>{% for r in d.rec_ctr %}<tr><td>{{ r.label }}</td><td>{{ r.shown }}</td><td>{{ r.clicked }}</td><td>{% if r.rate is None %}-{% else %}{{ r.rate }}%{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="lr-muted mb-0">No recommendation activity in this period.</p>{% endif %}
+  </section>
+
+  {% if d.users %}
+  <section class="lr-section mt-3"><h2>People</h2>
+    <p>{{ d.users.new }} new account{{ d.users.new|pluralize }} in the last {{ d.days }} days. {{ d.users.class_reps }} active class representative{{ d.users.class_reps|pluralize }}.</p>
+    {% include "core/_barlist.html" with rows=d.users.by_role %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

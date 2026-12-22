@@ -30,6 +30,7 @@
           {% endif %}
           {% if user.is_moderator %}<a class="lr-btn lr-ghost" href="{% url 'moderation:review' resource.pk %}">Open in review</a>{% endif %}
         </div>
+        {% if resource.is_approved and resource.uploader_id != user.id and user.has_access %}<p class="mt-2 mb-0"><a class="lr-help" href="{% url 'moderation:report_resource' resource.pk %}">Report a problem with this {% if resource.is_video %}video{% else %}file{% endif %}</a></p>{% endif %}
         {% if tags %}<p class="mt-3 mb-0">{% for t in tags %}<span class="lr-type me-1">{{ t.name }}</span>{% endfor %}</p>{% endif %}
       </section>
       {% if resource.is_approved %}

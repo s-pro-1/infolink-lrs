@@ -11,6 +11,7 @@
   {% if user.is_moderator %}<a href="{% url 'accounts:manage_list' %}"{% if request.resolver_match.url_name == 'manage_list' or request.resolver_match.url_name == 'manage_detail' %} aria-current="page"{% endif %}>Users</a>{% endif %}
   {% if user.is_moderator %}<a href="{% url 'moderation:queue' %}"{% if request.resolver_match.app_name == 'moderation' %} aria-current="page"{% endif %}>Review</a>{% endif %}
   {% if mobile %}
+    {% if user.is_moderator %}<a href="{% url 'core:analytics' %}">Analytics</a>{% endif %}
     {% if user.can_upload %}<a href="{% url 'resources:mine' %}">My uploads</a>{% endif %}
     <a href="{% url 'interactions:saved' %}">Saved</a>
     <a href="{% url 'resources:history' %}">Download history</a>
@@ -27,6 +28,7 @@
       <a href="{% url 'interactions:saved' %}">Saved</a>
       <a href="{% url 'resources:history' %}">Download history</a>
       <a href="{% url 'accounts:profile' %}">Profile</a>
+      {% if user.is_moderator %}<a href="{% url 'core:analytics' %}">Analytics</a>{% endif %}
       {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
       <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
         <button class="lr-link" type="submit">Log out</button>

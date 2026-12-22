@@ -1,0 +1,4 @@
+<div class="lr-weeks" role="img" aria-label="{{ alt }}">{% for w in rows %}
+  <div title="{{ w.label }}: {{ w.n }}"><i style="height: {{ w.pct }}%"></i><span>{{ w.n }}</span></div>{% endfor %}
+</div>
+<div class="lr-weeks" style="height:auto;padding:0" aria-hidden="true">{% for w in rows %}<div style="font-size:.68rem;color:var(--muted)">{{ w.label }}</div>{% endfor %}</div>

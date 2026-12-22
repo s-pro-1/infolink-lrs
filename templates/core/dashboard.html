@@ -116,6 +116,8 @@
       {% endif %}
       {% if user.is_moderator %}
       <a class="lr-btn" href="{% url 'accounts:manage_list' %}">Users{% if waiting_users %}<span class="lr-badge">{{ waiting_users }}</span>{% endif %}</a>
+      <a class="lr-btn lr-ghost" href="{% url 'core:analytics' %}">Analytics</a>
+      <a class="lr-btn" href="{% url 'moderation:reports' %}">Reports{% if open_reports %}<span class="lr-badge">{{ open_reports }}</span>{% endif %}</a>
       <a class="lr-btn" href="{% url 'moderation:queue' %}">Review queue{% if pending_count %}<span class="lr-badge">{{ pending_count }}</span>{% endif %}</a>
       {% endif %}
       <a class="lr-btn lr-ghost" href="{% url 'resources:browse' %}">Browse materials</a>

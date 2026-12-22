@@ -1,4 +1,6 @@
 from django import forms
+from django.utils import timezone
+from django.utils.safestring import mark_safe
 from django.contrib.auth.forms import UserCreationForm
 
 from apps.academics.models import AcademicProgram, Campus, Course, Department
@@ -27,6 +29,11 @@ class RegistrationForm(BootstrapMixin, UserCreationForm):
         choices=[("student", "Student"), ("lecturer", "Lecturer (needs admin verification)")],
         initial="student",
     )
+    accept_policies = forms.BooleanField(
+        required=True, label="I have read and agree to the privacy notice and the acceptable-use rules",
+        help_text=mark_safe('Read the <a href="/privacy/" target="_blank" rel="noopener">privacy notice</a> and the '
+                            '<a href="/acceptable-use/" target="_blank" rel="noopener">acceptable-use rules</a> first.'),
+        error_messages={"required": "Please tick the box to confirm you accept the rules."})
     staff_note = forms.CharField(
         required=False, max_length=200, label="Lecturer verification details",
         help_text="Lecturers only: department or staff details so an administrator can verify you.")
@@ -51,6 +58,7 @@ class RegistrationForm(BootstrapMixin, UserCreationForm):
         # Hard-coded allow-list: public registration can only yield these two roles.
         user.role = User.Role.LECTURER if self.cleaned_data["account_type"] == "lecturer" else User.Role.STUDENT
         user.is_verified = False
+        user.policy_accepted_at = timezone.now()
         if commit:
             user.save()
             if user.is_lecturer:

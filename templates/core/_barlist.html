@@ -1,0 +1,8 @@
+{% comment %}rows: list of {label, sub?, n, pct}{% endcomment %}
+{% if rows %}
+<ul class="lr-barlist">{% for r in rows %}
+  <li><span class="lr-barlabel" title="{{ r.label }}">{{ r.label }}{% if r.sub %}<small>{{ r.sub }}</small>{% endif %}</span>
+    <span class="lr-track" aria-hidden="true"><span class="lr-fill" style="width: {{ r.pct }}%"></span></span>
+    <span class="lr-num">{{ r.n }}</span></li>{% endfor %}
+</ul>
+{% else %}<p class="lr-muted mb-0">Nothing to show for this period yet.</p>{% endif %}

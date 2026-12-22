@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Privacy notice - {{ PLATFORM_NAME }}{% endblock %}
+{% block content %}
+<div class="lr-inner lr-page"><div class="lr-measure">
+  <h1 class="mb-2">Privacy notice</h1>
+  <div class="lr-flash warning" role="note"><strong>Draft.</strong> This text describes what the software actually does today. {{ INSTITUTION_NAME }} must review it, and change it if its own rules say something different, before the platform is used for real students.</div>
+
+  <h2 class="h5 mt-4">What we collect, and why</h2>
+  <table class="lr-table mb-3"><thead><tr><th>Information</th><th>Why</th></tr></thead><tbody>
+    <tr><td>Username, name, email address, password (stored only as a one-way hash)</td><td>To create your account, sign you in and send password-reset emails.</td></tr>
+    <tr><td>Campus, department, program, level, interests, chosen courses</td><td>To show material for your courses and to explain recommendations.</td></tr>
+    <tr><td>Student ID and section (only if you ask for upload rights), or lecturer verification note</td><td>So a moderator or administrator can check who you are before giving upload rights. Other users never see them.</td></tr>
+    <tr><td>Materials you upload, with title, course and type</td><td>To share them after a moderator approves. Files are kept in private storage and can only be downloaded by signed-in users with access.</td></tr>
+    <tr><td>Ratings, reviews, saved items, download history</td><td>To show your library and to rank material.</td></tr>
+    <tr><td>Which recommendations were shown, clicked or opened</td><td>To learn what is useful to you and to measure whether recommendations work. Deleted automatically after {{ RETENTION_DAYS }} days.</td></tr>
+    <tr><td>A log of moderation and account actions (who did what, when)</td><td>Accountability and security.</td></tr>
+  </tbody></table>
+
+  <h2 class="h5 mt-4">Who can see it</h2>
+  <ul>
+    <li>Other users see the title, course, description and your username as the uploader. They never see your email address.</li>
+    <li>Moderators and administrators can see account details needed to verify you, and moderation records. A department moderator only works with their own department.</li>
+    <li>Your saved items, download history and recommendations are private to you.</li>
+    <li>Staff see usage statistics as counts only (for example, downloads per week), not who did what.</li>
+  </ul>
+
+  <h2 class="h5 mt-4">Cookies and other companies</h2>
+  <ul>
+    <li>We set only the cookies needed to keep you signed in and to protect forms (session and security cookies). No advertising or tracking cookies.</li>
+    <li>Pages load fonts from Google Fonts and styling from jsDelivr, so those services can see your IP address when a page loads.</li>
+    <li>If you open a video lesson, the player is loaded from YouTube (Google), which then handles your data under its own policy. We store only the video link.</li>
+    <li>We do not sell data or share it for advertising.</li>
+  </ul>
+
+  <h2 class="h5 mt-4">What you must not upload</h2>
+  <p>Do not share other people's private information, such as ID numbers, phone numbers, grades or health records. This platform is for course material only. See the <a href="{% url 'core:acceptable_use' %}">acceptable-use rules</a>.</p>
+
+  <h2 class="h5 mt-4">Your choices</h2>
+  <p>You can correct your profile yourself. To have your account closed, your material removed or a copy of your data, contact {% if CONTACT_EMAIL %}<a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a>{% else %}an administrator of the platform{% endif %}. Self-service account deletion is not built yet.</p>
+
+  <h2 class="h5 mt-4">Security</h2>
+  <p>Passwords are hashed, uploads are checked for file type and scanned for viruses, and sign-in attempts are limited. No system is perfectly safe, so please use a password you do not use anywhere else.</p>
+
+  <p class="lr-muted mt-4">This is a student project and not an official {{ INSTITUTION_NAME }} service unless the institution adopts it.</p>
+</div></div>
+{% endblock %}

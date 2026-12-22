@@ -43,11 +43,13 @@ MIDDLEWARE = [
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "apps.accounts.middleware.RateLimitMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "apps.accounts.middleware.PendingApprovalMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.accounts.middleware.PermissionsPolicyMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -134,6 +136,29 @@ REQUIRE_STUDENT_APPROVAL = env_bool("REQUIRE_STUDENT_APPROVAL", False)
 CLASS_REP_VALID_DAYS = int(env("CLASS_REP_VALID_DAYS", "365"))
 CLASS_REP_MAX_PER_SECTION = int(env("CLASS_REP_MAX_PER_SECTION", "2"))
 CLASS_REP_RENEW_WINDOW_DAYS = 30   # a rep may ask for renewal when this close to the end
+
+# ---- Hardening
+# (attempts, seconds) allowed per visitor address for these public POST forms.
+RATE_LIMITS_ENABLED = True
+RATE_LIMITS = {
+    "/accounts/register/": (10, 3600),
+    "/accounts/password/reset/": (5, 3600),
+    "/admin/login/": (10, 300),
+}
+# How many proxies sit in front of the app (Render = 1). 0 on a laptop.
+TRUSTED_PROXY_COUNT = int(env("TRUSTED_PROXY_COUNT", "0"))
+X_FRAME_OPTIONS = "DENY"
+# Not "same-origin": YouTube embeds refuse to play without a referrer.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 7  # stay signed in for one week
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+# Shown on the privacy / acceptable-use pages. Set to a real mailbox at Infolink.
+CONTACT_EMAIL = env("CONTACT_EMAIL", "")
+
+# Reports: how many reports one person may file per day.
+REPORTS_PER_DAY = int(env("REPORTS_PER_DAY", "10"))
 
 # ---- Recommendations ---------------------------------------------------------
 # Every number below is a tunable weight, not a hidden rule. Change them here

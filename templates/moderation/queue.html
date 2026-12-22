@@ -7,6 +7,7 @@
     <a href="?show=pending"{% if show == 'pending' %} aria-current="page"{% endif %}>Waiting{% if counts.pending %}<span class="lr-badge">{{ counts.pending }}</span>{% endif %}</a>
     <a href="?show=approved"{% if show == 'approved' %} aria-current="page"{% endif %}>Approved</a>
     <a href="?show=rejected"{% if show == 'rejected' %} aria-current="page"{% endif %}>Rejected</a>
+    <a href="{% url 'moderation:reports' %}">Reports{% if counts.reports %}<span class="lr-badge">{{ counts.reports }}</span>{% endif %}</a>
   </nav>
   {% if items %}
   <div class="lr-tablewrap"><table class="lr-table">

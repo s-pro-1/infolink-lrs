@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Acceptable use - {{ PLATFORM_NAME }}{% endblock %}
+{% block content %}
+<div class="lr-inner lr-page"><div class="lr-measure">
+  <h1 class="mb-2">Acceptable-use rules</h1>
+  <div class="lr-flash warning" role="note"><strong>Draft.</strong> {{ INSTITUTION_NAME }} must review and approve these rules before real use.</div>
+
+  <h2 class="h5 mt-4">Share responsibly</h2>
+  <ul>
+    <li>Share only course material you made yourself or have the right to share: your own notes, lecturer-provided handouts, open resources.</li>
+    <li>Do not upload copyrighted books or paid course content unless the owner allows it.</li>
+    <li>Do not upload anyone's private information, exam papers that are still to be sat, or answers meant to be secret.</li>
+    <li>Give materials a clear title and the right course so others can find them.</li>
+    <li>Files must be PDF, Word, PowerPoint or text, up to {{ MAX_UPLOAD_MB }} MB. Videos are YouTube links only.</li>
+  </ul>
+
+  <h2 class="h5 mt-4">Treat people with respect</h2>
+  <ul>
+    <li>Reviews should be about the material, honest and polite. No insults, harassment or hate.</li>
+    <li>Do not pretend to be someone else, or ask for a role (lecturer, class representative) you do not hold.</li>
+  </ul>
+
+  <h2 class="h5 mt-4">Keep the platform safe</h2>
+  <ul>
+    <li>Do not upload files that contain viruses or try to harm the platform or other users.</li>
+    <li>Do not try to guess passwords, get around limits, or reach other people's accounts or private files.</li>
+    <li>Do not share your password. Class representatives are responsible for what is uploaded from their account.</li>
+  </ul>
+
+  <h2 class="h5 mt-4">How it is enforced</h2>
+  <ul>
+    <li>A moderator reviews each upload before it is published, and can reject or hide material.</li>
+    <li>Anyone can use "Report a problem" on a material. A moderator looks at every report.</li>
+    <li>Breaking these rules can lead to removed material, loss of upload rights or a closed account. Serious cases may be passed to {{ INSTITUTION_NAME }}.</li>
+  </ul>
+
+  <p class="mt-4">Questions or concerns: {% if CONTACT_EMAIL %}<a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a>{% else %}contact a platform administrator{% endif %}.
+    See also the <a href="{% url 'core:privacy' %}">privacy notice</a>.</p>
+</div></div>
+{% endblock %}

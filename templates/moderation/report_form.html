@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Report a problem - {{ PLATFORM_NAME }}{% endblock %}
+{% block content %}
+<div class="lr-inner lr-page">
+  <p><a href="{% url 'resources:detail' resource.pk %}">&larr; Back to {{ resource.title }}</a></p>
+  <div class="lr-pagehead"><h1>Report a problem</h1></div>
+  <section class="lr-section lr-measure">
+    <p>You are reporting <strong>{{ resource.title }}</strong> ({{ resource.course.code }}). A moderator will look at it. The person who shared it will not be told who reported it.</p>
+    {% if problem %}
+    <div class="lr-flash warning">{{ problem }}</div>
+    {% else %}
+    <form method="post">{% csrf_token %}
+      <fieldset class="mb-3"><legend class="h6">What is wrong?</legend>
+        {% for value, label in reasons %}
+        <div class="form-check"><input class="form-check-input" type="radio" name="reason" id="r-{{ value }}" value="{{ value }}"{% if chosen == value %} checked{% endif %} required>
+          <label class="form-check-label" for="r-{{ value }}">{{ label }}</label></div>
+        {% endfor %}
+      </fieldset>
+      <div class="mb-3"><label for="details">Tell us more (optional, required for "Something else")</label>
+        <textarea class="form-control" id="details" name="details" rows="3" maxlength="500">{{ details }}</textarea></div>
+      <button class="lr-btn" type="submit">Send report</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

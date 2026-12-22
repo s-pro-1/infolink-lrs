@@ -1,4 +1,5 @@
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.db import connection
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
@@ -13,8 +14,32 @@ def home(request):
     return render(request, "core/home.html")
 
 
+def privacy(request):
+    return render(request, "core/privacy.html")
+
+
+def acceptable_use(request):
+    return render(request, "core/acceptable_use.html")
+
+
 def about(request):
     return render(request, "core/about.html")
+
+
+@login_required
+def analytics(request):
+    """Usage and moderation numbers for staff. Department moderators see their own department only."""
+    from . import analytics as stats
+    if not (request.user.is_active and request.user.is_moderator):
+        raise PermissionDenied
+    days = request.GET.get("days", "30")
+    days = int(days) if days in ("7", "30", "90") else 30
+    data = stats.gather(request.user, days)
+    scope = None
+    if data["scope_department"]:
+        from apps.academics.models import Department
+        scope = Department.objects.filter(pk=data["scope_department"]).first()
+    return render(request, "core/analytics.html", {"d": data, "scope": scope, "ranges": (7, 30, 90)})
 
 
 @login_required
@@ -49,6 +74,9 @@ def dashboard(request):
     if user.is_moderator:
         from apps.accounts.user_admin import waiting_users
         ctx["waiting_users"] = waiting_users(user).count()
+        from apps.moderation.models import ResourceReport
+        from apps.moderation.reports import scoped_reports
+        ctx["open_reports"] = scoped_reports(user, ResourceReport.objects.filter(status="open")).count()
         from apps.moderation.services import scoped
         ctx["pending_count"] = scoped(user, Resource.objects.filter(status=Resource.Status.PENDING)).count()
     return render(request, "core/dashboard.html", ctx)

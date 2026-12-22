@@ -69,6 +69,13 @@ Verify users in Django admin: Users -> select -> "Verify selected users".
 - Administrator: everything, including roles, deactivation and the academic structure.
 Staff use **Manage users** (top menu, "Users") to verify lecturers and approve class representative requests.
 
+## Reports, analytics and limits
+- Any signed-in user can use **Report a problem** on approved material; moderators handle it under **Review -> Reports**.
+- **Analytics** (staff menu) shows usage and moderation numbers, scoped to the moderator's department.
+- Public forms are rate limited (`RATE_LIMITS` in settings). Behind a proxy set `TRUSTED_PROXY_COUNT`. Set `CONTACT_EMAIL`.
+- Privacy and acceptable-use pages live at `/privacy/` and `/acceptable-use/` (drafts for Infolink to review).
+- Check a deployment with `DJANGO_SETTINGS_MODULE=config.settings.prod python manage.py check --deploy`.
+
 ## Daily job
 `python manage.py expire_class_reps` ends class representative access that has run out and sends reminders. Run it once a day (a cron job on Render).
 

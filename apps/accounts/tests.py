@@ -14,7 +14,7 @@ def reg_data(**over):
     data = {
         "username": "selam", "first_name": "Selam", "last_name": "T",
         "email": "selam@example.com", "password1": PASSWORD, "password2": PASSWORD,
-        "account_type": "student",
+        "account_type": "student", "accept_policies": "on",
     }
     data.update(over)
     return data

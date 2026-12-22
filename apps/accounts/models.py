@@ -19,6 +19,7 @@ class User(AbstractUser):
     is_class_rep = models.BooleanField(default=False)
     # Class rep access ends on this date (empty = no expiry, e.g. set by an administrator).
     rep_until = models.DateField(null=True, blank=True)
+    policy_accepted_at = models.DateTimeField(null=True, blank=True)  # when they agreed at sign-up
     rep_reminded = models.BooleanField(default=False)  # the 'ending soon' reminder was sent
     # Moderators only: the one department they review. Empty = all departments
     # (a global moderator); only an administrator can set this.

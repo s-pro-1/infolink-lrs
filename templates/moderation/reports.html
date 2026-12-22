@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Reports - {{ PLATFORM_NAME }}{% endblock %}
+{% block content %}
+<div class="lr-inner lr-page">
+  <div class="lr-pagehead"><h1>Reports</h1></div>
+  <nav class="lr-tabs" aria-label="Report status">
+    <a href="{% url 'moderation:queue' %}">Review queue</a>
+    <a href="?show=open"{% if show == 'open' %} aria-current="page"{% endif %}>Open{% if open_count %}<span class="lr-badge">{{ open_count }}</span>{% endif %}</a>
+    <a href="?show=closed"{% if show == 'closed' %} aria-current="page"{% endif %}>Handled</a>
+  </nav>
+  {% if items %}
+  <div class="lr-tablewrap"><table class="lr-table">
+    <thead><tr><th>Material</th><th>Reason</th><th>Reported by</th><th>Date</th><th><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>{% for r in items %}
+    <tr><td>{{ r.resource.title }}<br><span class="lr-muted small">{{ r.resource.course.code }}</span></td>
+      <td>{{ r.get_reason_display }}{% if r.status != 'open' %}<br><span class="lr-pill {% if r.status == 'resolved' %}approved{% else %}hidden{% endif %}">{{ r.get_status_display }}</span>{% endif %}</td>
+      <td>{{ r.reporter.username }}</td><td>{{ r.created_at|date:"j M, H:i" }}</td>
+      <td><a class="lr-btn lr-ghost" href="{% url 'moderation:report_detail' r.pk %}">Open</a></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}
+  <div class="lr-empty"><strong>{% if show == 'open' %}No open reports{% else %}Nothing handled yet{% endif %}</strong>Reports from students and lecturers appear here.</div>
+  {% endif %}
+</div>
+{% endblock %}

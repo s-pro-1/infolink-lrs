@@ -12,7 +12,8 @@ from apps.resources.models import Resource
 from apps.resources.scanning import scan_resource
 from apps.resources.services import quarantine_infected
 
-from . import services
+from . import reports, services
+from .models import ResourceReport
 
 
 def moderator_required(view):
@@ -37,6 +38,7 @@ def queue(request):
     items = (services.scoped(request.user, Resource.objects.filter(status__in=statuses))
              .select_related("course", "category", "uploader").order_by("created_at" if show == "pending" else "-created_at"))
     counts = {
+        "reports": reports.scoped_reports(request.user, ResourceReport.objects.filter(status="open")).count(),
         "pending": services.scoped(request.user, Resource.objects.filter(status=Resource.Status.PENDING)).count(),
     }
     return render(request, "moderation/queue.html", {"items": items[:100], "show": show, "counts": counts})
@@ -123,3 +125,48 @@ def rescan(request, pk):
         return redirect("moderation:queue")
     messages.info(request, f"Scan result: {resource.get_scan_status_display().lower()}.")
     return redirect("moderation:review", pk=pk)
+
+
+# ------------------------------------------------------------------ user reports
+@login_required
+def report_resource(request, pk):
+    """Any approved user can tell moderators about a problem with shared material."""
+    resource = get_object_or_404(Resource.objects.select_related("course"), pk=pk)
+    if not resource.can_be_seen_by(request.user) or not resource.is_approved:
+        raise Http404
+    problem = reports.block_reason(request.user, resource)
+    if request.method == "POST" and not problem:
+        try:
+            reports.create_report(request.user, resource, request.POST.get("reason", ""), request.POST.get("details", ""))
+            messages.success(request, "Thank you. A moderator will look at your report.")
+            return redirect("resources:detail", pk=resource.pk)
+        except reports.ReportError as exc:
+            messages.error(request, str(exc))
+    return render(request, "moderation/report_form.html", {
+        "resource": resource, "problem": problem, "reasons": ResourceReport.Reason.choices,
+        "chosen": request.POST.get("reason", ""), "details": request.POST.get("details", "")})
+
+
+@moderator_required
+def reports_list(request):
+    show = "closed" if request.GET.get("show") == "closed" else "open"
+    qs = reports.scoped_reports(request.user, ResourceReport.objects.select_related(
+        "resource", "resource__course", "reporter"))
+    qs = qs.filter(status="open") if show == "open" else qs.exclude(status="open")
+    open_count = reports.scoped_reports(request.user, ResourceReport.objects.filter(status="open")).count()
+    return render(request, "moderation/reports.html", {"items": qs[:100], "show": show, "open_count": open_count})
+
+
+@moderator_required
+def report_detail(request, pk):
+    report = get_object_or_404(reports.scoped_reports(request.user, ResourceReport.objects.select_related(
+        "resource", "resource__course", "resource__uploader", "reporter", "handled_by")), pk=pk)
+    if request.method == "POST":
+        try:
+            reports.handle_report(report, request.user, request.POST.get("action", ""), request.POST.get("note", ""))
+            messages.success(request, "Report handled. The person who reported it was notified.")
+            return redirect("moderation:reports")
+        except reports.ReportError as exc:
+            messages.error(request, str(exc))
+    others = ResourceReport.objects.filter(resource=report.resource).exclude(pk=report.pk).count()
+    return render(request, "moderation/report_detail.html", {"report": report, "other_reports": others})

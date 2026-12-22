@@ -75,3 +75,13 @@ Nothing here is verified Infolink policy. Items marked **ASK** need a real answe
 - At most 2 active representatives per department section (CLASS_REP_MAX_PER_SECTION). A section is the text entered in the request (e.g. "Year 3 Section 1"), compared without regard to capitals; consistent spelling matters, so moderators should check it.
 - The `expire_class_reps` command should run once a day (a Render cron job at deployment; run it by hand while developing). Access also stops on its own on the end date, because the upload rule checks the date.
 - Who appoints a class representative at Infolink is unknown; the system assumes the department moderator decides after checking the student's ID and section.
+
+## Increment 5 assumptions (reports, analytics, hardening, policies)
+- The privacy notice and acceptable-use rules are DRAFTS that describe what the software does. Infolink must review them (and its own rules win). Set `CONTACT_EMAIL` to a real mailbox.
+- Reports are only for approved material. Hiding material through a report closes the other open reports about it. A person may file at most 10 reports a day (REPORTS_PER_DAY). The uploader is not told who reported.
+- Analytics show counts and titles only, never names. A department moderator sees only their own department; administrators see everything, including people counts. Click rate is a usefulness signal, not proof of recommendation quality.
+- Rate limits (sign-up 10/hour, password reset 5/hour, admin login 10/5 min, per visitor address) are kept in each server process's memory. With several gunicorn workers the real limit is higher; use Redis or the database cache for stronger limits. TRUSTED_PROXY_COUNT must match the proxies in front of the app (Render = 1), otherwise everyone looks like one address.
+- `check --deploy` is clean except SECURE_HSTS_PRELOAD, left off on purpose: preloading is hard to undo and needs the final domain.
+- No Content-Security-Policy yet: pages use inline scripts and styles and CDN assets. Listed as a limitation.
+- Existing accounts created before this increment have no recorded acceptance date.
+- Account self-deletion is not built; the privacy notice says to ask an administrator.
