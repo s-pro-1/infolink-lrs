@@ -8,8 +8,8 @@
 
   {% if user.is_lecturer and not user.is_verified %}
   <div class="lr-flash warning">Your lecturer account is waiting for administrator verification. You can sign in, but uploading stays off until you are verified.</div>
-  {% elif user.is_student and not user.is_verified %}
-  <div class="lr-flash info">Your account has not been verified yet. You can set up your profile now; uploading opens once an administrator verifies you.</div>
+  {% elif user.is_student and awaiting_approval %}
+  <div class="lr-flash info">Your account is waiting for approval by your department moderator or an administrator. You can set up your profile now; browsing opens once you are approved.</div>
   {% endif %}
 
   {% if user.is_student %}
@@ -55,8 +55,8 @@
         {% else %}
         <div class="lr-empty">
           <strong>Nothing approved for your courses yet</strong>
-          Approved notes, exams and tutorials appear here. You can help by sharing something you have.
-          <div class="mt-3"><a class="lr-btn" href="{% url 'resources:upload' %}">Upload material</a></div>
+          Approved notes, exams and tutorials appear here.{% if user.can_upload %} You can help by sharing something you have.{% endif %}
+          {% if user.can_upload %}<div class="mt-3"><a class="lr-btn" href="{% url 'resources:upload' %}">Upload material</a></div>{% endif %}
         </div>
         {% endif %}
       </section>
@@ -81,6 +81,20 @@
         {% endif %}
       </section>
       <section class="lr-section">
+        <h2>Share material</h2>
+        {% if user.can_upload %}
+        <p class="lr-muted">You are a class representative. You can share material for your department.</p>
+        <a class="lr-btn lr-block" href="{% url 'resources:upload' %}">Upload material</a>
+        {% if user.rep_until %}<p class="lr-help mt-2 mb-0">Your upload access lasts until {{ user.rep_until|date:"j M Y" }}.
+          {% if renewal_due and not upload_request_pending %}<a href="{% url 'accounts:request_access' %}">Request renewal</a>{% endif %}</p>{% endif %}
+        {% elif upload_request_pending %}
+        <p class="lr-muted mb-0">Your upload-access request is waiting for review.</p>
+        {% elif not awaiting_approval %}
+        <p class="lr-muted">Are you your class representative? Ask for upload access so you can share notes and exams with your class.</p>
+        <a class="lr-btn lr-ghost lr-block" href="{% url 'accounts:request_access' %}">Request upload access</a>
+        {% endif %}
+      </section>
+      <section class="lr-section">
         <h2>My activity</h2>
         <ul class="lr-steps">
           <li><a href="{% url 'resources:mine' %}">My uploads</a></li>
@@ -96,11 +110,12 @@
     <h2>Your account</h2>
     <p class="lr-muted">You are signed in as {{ user.get_role_display|lower }}.</p>
     <div class="lr-actions">
-      {% if user.is_lecturer %}
+      {% if user.can_upload %}
       <a class="lr-btn" href="{% url 'resources:upload' %}">Upload material</a>
       <a class="lr-btn lr-ghost" href="{% url 'resources:mine' %}">My uploads</a>
       {% endif %}
       {% if user.is_moderator %}
+      <a class="lr-btn" href="{% url 'accounts:manage_list' %}">Users{% if waiting_users %}<span class="lr-badge">{{ waiting_users }}</span>{% endif %}</a>
       <a class="lr-btn" href="{% url 'moderation:queue' %}">Review queue{% if pending_count %}<span class="lr-badge">{{ pending_count }}</span>{% endif %}</a>
       {% endif %}
       <a class="lr-btn lr-ghost" href="{% url 'resources:browse' %}">Browse materials</a>

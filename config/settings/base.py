@@ -46,6 +46,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "apps.accounts.middleware.PendingApprovalMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -122,6 +123,17 @@ CLAMAV_UNIX_SOCKET = env("CLAMAV_UNIX_SOCKET", "")
 CLAMAV_TIMEOUT = int(env("CLAMAV_TIMEOUT", "20"))
 # Moderators may approve a file whose scan was unavailable. Development only.
 ALLOW_APPROVE_WITHOUT_SCAN = False
+
+# When True, students must also be verified (by an administrator or their department
+# moderator) before they can read material. When False (default) any registered
+# student can browse; only upload access (class representatives, lecturers) is gated.
+REQUIRE_STUDENT_APPROVAL = env_bool("REQUIRE_STUDENT_APPROVAL", False)
+
+# Class representatives: access lasts this many days (renewable), and each
+# department section may have at most this many active representatives.
+CLASS_REP_VALID_DAYS = int(env("CLASS_REP_VALID_DAYS", "365"))
+CLASS_REP_MAX_PER_SECTION = int(env("CLASS_REP_MAX_PER_SECTION", "2"))
+CLASS_REP_RENEW_WINDOW_DAYS = 30   # a rep may ask for renewal when this close to the end
 
 # ---- Recommendations ---------------------------------------------------------
 # Every number below is a tunable weight, not a hidden rule. Change them here

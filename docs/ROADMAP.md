@@ -6,6 +6,8 @@
 | 2 | Document upload + validation (extension, signature, size), private storage, ClamAV hook, moderation queue | **Done** |
 | 3 | Video links (YouTube), video discovery page, sorting (newest/popular), kind and department filters, download history | **Done** |
 | 4 | Content-based recommendations (configurable weights), bookmarks, ratings, reviews, notifications, highest-rated sort | **Done** |
+| 4.5 | Roles and user management: class representatives, department moderators, Manage users pages, upload-access requests, optional student approval, header/mobile fixes | **Done** |
+| 4.6 | Class representative lifecycle: expiry and renewal, per-section limit, one-step replacement, daily expire job | **Done** |
 | 5 | Admin dashboard and analytics, resource reporting, security hardening, privacy/acceptable-use page; candidate: department moderators, trusted-uploader auto-approve, advisory AI summary | Next |
 | 6 | Full test pass on PostgreSQL, deployment, report chapters, demo | |
 

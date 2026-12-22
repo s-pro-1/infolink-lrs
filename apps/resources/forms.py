@@ -39,13 +39,16 @@ class ResourceUploadForm(forms.ModelForm):
         self.fields["description"].required = False
         self.fields["category"].queryset = ResourceCategory.objects.filter(is_active=True)
 
-        courses = Course.objects.filter(is_active=True).select_related("department")
+        # Class representatives and lecturers share only into their own department's courses.
+        courses = Course.objects.filter(is_active=True).select_related("department").order_by("code")
         profile = getattr(user, "student_profile", None) or getattr(user, "lecturer_profile", None)
         dept_id = getattr(profile, "department_id", None)
-        if dept_id:  # the user's own department first
-            courses = courses.annotate(
-                _mine=Case(When(department_id=dept_id, then=Value(0)), default=Value(1), output_field=IntegerField())
-            ).order_by("_mine", "code")
+        if dept_id:
+            courses = courses.filter(department_id=dept_id)
+        else:
+            courses = courses.none()
+            self.fields["course"].help_text = ("Your department is not set. Choose it in your profile "
+                                               "(or ask an administrator) to see its courses.")
         self.fields["course"].queryset = courses
         for name, f in self.fields.items():
             w = f.widget

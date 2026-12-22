@@ -80,7 +80,9 @@ def remove_rating(request, pk):
 @moderator_required
 @require_POST
 def hide_review(request, pk):
-    review = get_object_or_404(Review.objects.select_related("resource"), pk=pk)
+    review = get_object_or_404(Review.objects.select_related("resource", "resource__course"), pk=pk)
+    if not request.user.moderates_department(review.resource.course.department_id):
+        raise Http404
     services.hide_review(review, request.user)
     messages.success(request, "Review hidden.")
     return redirect("resources:detail", pk=review.resource_id)
@@ -89,7 +91,9 @@ def hide_review(request, pk):
 @moderator_required
 @require_POST
 def restore_review(request, pk):
-    review = get_object_or_404(Review.objects.select_related("resource"), pk=pk)
+    review = get_object_or_404(Review.objects.select_related("resource", "resource__course"), pk=pk)
+    if not request.user.moderates_department(review.resource.course.department_id):
+        raise Http404
     services.restore_review(review, request.user)
     messages.success(request, "Review restored.")
     return redirect("resources:detail", pk=review.resource_id)

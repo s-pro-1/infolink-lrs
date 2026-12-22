@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Manage users - {{ PLATFORM_NAME }}{% endblock %}
+{% block content %}
+<div class="lr-inner lr-page">
+  <div class="lr-pagehead"><h1>Manage users</h1></div>
+  <nav class="lr-tabs" aria-label="User groups">
+    {% for key, label in tabs %}<a href="?show={{ key }}"{% if show == key %} aria-current="page"{% endif %}>{{ label }}{% if key == 'waiting' and waiting_count %}<span class="lr-badge">{{ waiting_count }}</span>{% endif %}</a>{% endfor %}
+  </nav>
+  <form method="get" class="lr-toolbar" role="search">
+    <input type="hidden" name="show" value="{{ show }}">
+    <div><label for="q">Search</label><input class="form-control" id="q" name="q" value="{{ q }}" placeholder="Name, username, email or student ID"></div>
+    <button class="lr-btn" type="submit">Search</button>
+  </form>
+  {% if page.object_list %}
+  <div class="lr-tablewrap"><table class="lr-table">
+    <thead><tr><th>Person</th><th>Role</th><th>Department</th><th>Student ID</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for p in page.object_list %}
+    <tr>
+      <td><strong>{{ p.get_full_name|default:p.username }}</strong><br><span class="lr-muted">{{ p.username }}</span></td>
+      <td>{{ p.get_role_display }}{% if p.is_class_rep %} <span class="lr-type">REP</span>{% endif %}</td>
+      <td>{% if p.is_student %}{{ p.student_profile.department.name|default:"-" }}{% elif p.is_lecturer %}{{ p.lecturer_profile.department.name|default:"-" }}{% elif p.moderator_department %}{{ p.moderator_department.name }}{% else %}All{% endif %}</td>
+      <td>{{ p.student_profile.student_id|default:"-" }}</td>
+      <td>{% if not p.is_active %}<span class="lr-pill hidden">Deactivated</span>{% elif p.is_verified %}<span class="lr-pill approved">Verified</span>{% else %}<span class="lr-pill pending">Not verified</span>{% endif %}</td>
+      <td><a class="lr-btn lr-ghost" href="{% url 'accounts:manage_detail' p.pk %}">Open<span class="visually-hidden"> {{ p.username }}</span></a></td>
+    </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% if page.has_other_pages %}
+  <nav class="lr-pager" aria-label="Pages">
+    {% if page.has_previous %}<a href="?show={{ show }}&q={{ q }}&page={{ page.previous_page_number }}">&larr; Previous</a>{% endif %}
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?show={{ show }}&q={{ q }}&page={{ page.next_page_number }}">Next &rarr;</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="lr-empty"><strong>{% if show == 'waiting' %}Nobody is waiting{% else %}No accounts here{% endif %}</strong>
+    {% if show == 'waiting' %}New lecturer accounts and upload-access requests appear here.{% else %}Try another tab or search.{% endif %}</div>
+  {% endif %}
+</div>
+{% endblock %}

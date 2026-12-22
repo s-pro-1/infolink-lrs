@@ -21,7 +21,7 @@ def about(request):
 def dashboard(request):
     """Role-aware landing page. Resource widgets are added in later increments."""
     user = request.user
-    ctx = {"enrolled": []}
+    ctx = {"enrolled": [], "awaiting_approval": not user.has_access}
     if user.is_student:
         enrolled = [e.course for e in user.enrollments.select_related("course").order_by("course__code")]
         profile = getattr(user, "student_profile", None)
@@ -32,6 +32,8 @@ def dashboard(request):
             {"label": "Add topics you are interested in", "done": bool(profile and profile.interests.strip())},
         ]
         done = sum(s["done"] for s in steps)
+        ctx["renewal_due"] = user.is_class_rep and user.renewal_due
+        ctx["upload_request_pending"] = user.upload_requests.filter(status="pending").exists()
         ctx.update(
             enrolled=enrolled, steps=steps, steps_done=done,
             steps_percent=round(100 * done / len(steps)),
@@ -45,7 +47,10 @@ def dashboard(request):
         tracking.record_impressions(user, vids, "videos")
         ctx.update(picks=picks, video_picks=vids)
     if user.is_moderator:
-        ctx["pending_count"] = Resource.objects.filter(status=Resource.Status.PENDING).count()
+        from apps.accounts.user_admin import waiting_users
+        ctx["waiting_users"] = waiting_users(user).count()
+        from apps.moderation.services import scoped
+        ctx["pending_count"] = scoped(user, Resource.objects.filter(status=Resource.Status.PENDING)).count()
     return render(request, "core/dashboard.html", ctx)
 
 

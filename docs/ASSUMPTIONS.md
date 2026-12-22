@@ -62,3 +62,16 @@ Nothing here is verified Infolink policy. Items marked **ASK** need a real answe
 - Reviews show first name or username only. A hidden review stays hidden even if its author edits it.
 - Impressions, clicks and views are kept 180 days (INTERACTION_RETENTION_DAYS); purge with `python manage.py purge_interactions`.
 - Notifications are in-platform only (no email). Announcements are sent from the Django admin.
+
+## Increment 4.5 assumptions (roles)
+- Only verified lecturers and verified class representatives can upload, and only to their own department's courses.
+- A class representative is a student whose request was approved by an administrator or by the moderator of that student's department. A student's department is whatever they chose in their profile, so the moderator must check the student ID before approving.
+- A moderator with no department set is a global moderator (all departments). Only an administrator can assign roles or a moderator's department. Administrators are created only with `createsuperuser`.
+- REQUIRE_STUDENT_APPROVAL (default off): when on, students must be verified before they can read material. Infolink's real policy is unknown.
+- Student ID and section are collected on the upload-access request; no ID photos are stored.
+
+## Increment 4.6 assumptions (class representative lifecycle)
+- Class representative access lasts 365 days by default (CLASS_REP_VALID_DAYS) and is renewable by request in the last 30 days or after it ends. Infolink's real academic-year dates are unknown, so a fixed number of days is used instead of a calendar rule.
+- At most 2 active representatives per department section (CLASS_REP_MAX_PER_SECTION). A section is the text entered in the request (e.g. "Year 3 Section 1"), compared without regard to capitals; consistent spelling matters, so moderators should check it.
+- The `expire_class_reps` command should run once a day (a Render cron job at deployment; run it by hand while developing). Access also stops on its own on the end date, because the upload rule checks the date.
+- Who appoints a class representative at Infolink is unknown; the system assumes the department moderator decides after checking the student's ID and section.

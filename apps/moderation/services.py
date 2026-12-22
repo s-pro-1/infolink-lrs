@@ -7,6 +7,13 @@ from apps.notifications import services as notifications
 from apps.resources.models import Resource
 
 
+def scoped(user, queryset):
+    """Only the resources this moderator is responsible for (their department)."""
+    if user.is_platform_admin or user.moderator_department_id is None:
+        return queryset
+    return queryset.filter(course__department_id=user.moderator_department_id)
+
+
 class ModerationError(Exception):
     """Raised with a message that is safe to show to the moderator."""
 

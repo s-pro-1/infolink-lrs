@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Request upload access - {{ PLATFORM_NAME }}{% endblock %}
+{% block content %}
+<div class="lr-inner lr-page">
+  <div class="lr-pagehead"><h1>Request upload access</h1></div>
+  <section class="lr-section lr-measure">
+    <p>Upload access is for class representatives and lecturers. Your department moderator checks your details before approving, so please use your real student ID.</p>
+    {% if pending %}
+    <div class="lr-flash info">Your request is waiting for review. You will get a notification when it is decided.</div>
+    {% else %}
+      {% if last and last.status == 'rejected' %}<div class="lr-flash warning">Your last request was not approved. Reason: {{ last.decision_reason }}</div>{% endif %}
+      <form method="post" novalidate>{% csrf_token %}
+        {% for field in form %}
+        <div class="mb-3">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<span class="lr-help">{{ field.help_text }}</span>{% endif %}
+          {% for e in field.errors %}<div class="lr-error">{{ e }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <button class="lr-btn" type="submit">Send request</button>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

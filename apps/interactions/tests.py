@@ -93,11 +93,13 @@ class RatingTests(InteractionFixture):
         r = self.approved()
         self.assertEqual(services.rating_block_reason(self.bob, r), "")
         self.assertTrue(services.rating_block_reason(self.alice, r))       # own upload
-        self.assertTrue(services.rating_block_reason(self.unverified, r))  # not verified
+        self.assertEqual(services.rating_block_reason(self.unverified, r), "")  # open registration: students may rate
+        with override_settings(REQUIRE_STUDENT_APPROVAL=True):
+            self.assertTrue(services.rating_block_reason(self.unverified, r))  # unapproved while approval is required
         self.assertTrue(services.rating_block_reason(self.mod, r))         # moderators review, not rate
         pending = self.make()
         self.assertTrue(services.rating_block_reason(self.bob, pending))   # not approved
-        for who in (self.alice, self.unverified, self.mod):
+        for who in (self.alice, self.mod):
             with self.assertRaises(InteractionError):
                 services.rate_resource(who, r, 5)
         self.assertEqual(Rating.objects.count(), 0)

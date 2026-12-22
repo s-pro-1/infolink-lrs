@@ -60,6 +60,18 @@ platform name, institution name and brand colour. Institution branding is config
 
 Verify users in Django admin: Users -> select -> "Verify selected users".
 
+## Who can do what
+- Visitor: register, log in.
+- Student: browse, search, download, save, rate, recommendations. Can request upload access.
+- Class representative (verified student): also uploads to their own department's courses.
+- Lecturer (verified): uploads to their department's courses.
+- Moderator: reviews uploads and verifies people for ONE department (or all, if no department is set).
+- Administrator: everything, including roles, deactivation and the academic structure.
+Staff use **Manage users** (top menu, "Users") to verify lecturers and approve class representative requests.
+
+## Daily job
+`python manage.py expire_class_reps` ends class representative access that has run out and sends reminders. Run it once a day (a cron job on Render).
+
 ## Deployment (Render)
 1. Push to GitHub, create a Render Blueprint from `render.yaml` (web service + PostgreSQL).
 2. Set `DJANGO_ALLOWED_HOSTS` (your `onrender.com` host) and `CSRF_TRUSTED_ORIGINS` (`https://...`).
@@ -76,6 +88,7 @@ apps/
   academics/  campus, department, program, course, semester, enrollment
   resources/  upload, validation, scanning, private storage, browse, download
   moderation/ review queue, approve/reject/hide, rules
+  accounts/   (also: Manage users pages, upload-access requests, user_admin.py rules)
   interactions/    bookmarks, ratings, reviews (and moderator hiding)
   notifications/   in-platform notifications, admin announcements
   recommendations/ scoring engine, impression/click tracking, For-you page

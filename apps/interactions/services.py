@@ -32,8 +32,8 @@ def rating_block_reason(user, resource):
         return "Only approved resources can be rated."
     if not (user.is_student or user.is_lecturer):
         return "Moderators review material instead of rating it."
-    if not user.is_verified:
-        return "Ratings open once an administrator has verified your account."
+    if not user.can_rate:
+        return "Ratings open once your account has been verified."
     if resource.uploader_id == user.id:
         return "You cannot rate your own upload."
     return ""

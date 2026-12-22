@@ -74,8 +74,9 @@ class Fixture(StorageMixin, TestCase):
         cls.course2 = Course.objects.create(department=cls.dept, code="X2", title="Networks")
         cls.cat = ResourceCategory.objects.get(name="Lecture Notes")
         mk = lambda n, **kw: User.objects.create_user(n, f"{n}@example.com", PW, **kw)
-        cls.alice = mk("alice", is_verified=True)
-        cls.bob = mk("bob", is_verified=True)
+        # Alice and Bob are class representatives: only they (and lecturers) can upload.
+        cls.alice = mk("alice", is_verified=True, is_class_rep=True)
+        cls.bob = mk("bob", is_verified=True, is_class_rep=True)
         cls.unverified = mk("newbie")
         cls.lecturer = mk("lect", role=User.Role.LECTURER, is_verified=True)
         cls.mod = mk("mod", role=User.Role.MODERATOR, is_verified=True)

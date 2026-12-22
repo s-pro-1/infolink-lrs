@@ -8,6 +8,7 @@ class Notification(models.Model):
         REJECTED = "rejected", "Resource rejected"
         NEW_RELEVANT = "new_relevant", "New material for your course"
         ANNOUNCEMENT = "announcement", "Announcement"
+        ACCOUNT = "account", "Account update"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
     kind = models.CharField(max_length=14, choices=Kind.choices)

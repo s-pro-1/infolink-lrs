@@ -168,7 +168,8 @@ class Resource(models.Model):
         """Approved: any signed-in user. Otherwise only the uploader and moderators."""
         if not user.is_authenticated or not user.is_active:
             return False
-        return self.is_approved or user.is_moderator or self.uploader_id == user.id
+        return (self.is_approved or user.moderates_department(self.course.department_id)
+                or self.uploader_id == user.id)
 
 
 class ResourceDownload(models.Model):

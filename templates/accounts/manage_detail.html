@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}{{ target.username }} - Manage users - {{ PLATFORM_NAME }}{% endblock %}
+{% block content %}
+<div class="lr-inner lr-page">
+  <p><a href="{% url 'accounts:manage_list' %}">&larr; Back to Manage users</a></p>
+  <div class="lr-pagehead"><h1>{{ target.get_full_name|default:target.username }}</h1></div>
+  <div class="lr-grid">
+    <div>
+      <section class="lr-section">
+        <h2>Details to check</h2>
+        <dl class="lr-facts">
+          <dt>Username</dt><dd>{{ target.username }}</dd>
+          <dt>Email</dt><dd>{{ target.email }}</dd>
+          <dt>Role</dt><dd>{{ target.get_role_display }}{% if target.is_class_rep %} (class representative){% endif %}{% if target.moderator_department %} for {{ target.moderator_department.name }}{% elif target.role == 'moderator' %} for all departments{% endif %}</dd>
+          {% if target.is_class_rep %}<dt>Upload access</dt><dd>{% if target.rep_until %}until {{ target.rep_until|date:"j M Y" }}{% if target.rep_days_left < 0 %} (ended){% endif %}{% else %}no end date{% endif %}</dd>{% endif %}
+          <dt>Status</dt><dd>{% if not target.is_active %}Deactivated{% elif target.is_verified %}Verified{% else %}Not verified{% endif %}</dd>
+          <dt>Joined</dt><dd>{{ target.date_joined|date:"j M Y" }}</dd>
+          {% if target.is_student %}
+          {% with sp=target.student_profile %}
+          <dt>Student ID</dt><dd>{{ sp.student_id|default:"(not given)" }}</dd>
+          <dt>Section</dt><dd>{{ sp.section|default:"(not given)" }}</dd>
+          <dt>Campus</dt><dd>{{ sp.campus.name|default:"-" }}</dd>
+          <dt>Department</dt><dd>{{ sp.department.name|default:"-" }}</dd>
+          <dt>Program</dt><dd>{{ sp.program.name|default:"-" }}</dd>
+          <dt>Level</dt><dd>{{ sp.current_level|default:"-" }}</dd>
+          {% endwith %}
+          {% elif target.is_lecturer %}
+          {% with lp=target.lecturer_profile %}
+          <dt>Campus</dt><dd>{{ lp.campus.name|default:"-" }}</dd>
+          <dt>Department</dt><dd>{{ lp.department.name|default:"-" }}</dd>
+          <dt>Staff details</dt><dd>{{ lp.staff_note|default:"(not given)" }}</dd>
+          {% endwith %}
+          {% endif %}
+        </dl>
+        {% if courses %}<h3 class="mt-3">Courses taken</h3><ul>{% for c in courses %}<li>{{ c.code }} - {{ c.title }}</li>{% endfor %}</ul>{% endif %}
+      </section>
+      {% if history %}
+      <section class="lr-section"><h2>Earlier requests</h2>
+        <ul>{% for h in history %}<li>{{ h.created_at|date:"j M Y" }}: {{ h.get_status_display }}{% if h.decision_reason %} - {{ h.decision_reason }}{% endif %}</li>{% endfor %}</ul></section>
+      {% endif %}
+    </div>
+
+    <aside>
+      {% if is_self %}<section class="lr-section"><p class="lr-muted mb-0">This is your own account.</p></section>{% else %}
+      {% if pending %}
+      <section class="lr-section">
+        <h2>Upload-access request</h2>
+        <p>{{ target.get_full_name|default:target.username }} asked to become a class representative.{% if pending.note %}<br>Note: {{ pending.note }}{% endif %}</p>
+        <form method="post" action="{% url 'accounts:manage_action' target.pk %}">{% csrf_token %}
+          <input type="hidden" name="request_id" value="{{ pending.pk }}">
+          {% if section_reps %}
+          <p class="lr-help">This section has {{ section_reps|length }} class rep{{ section_reps|length|pluralize }} (limit {{ rep_limit }}).{% if section_full %} Choose who this student replaces.{% else %} Tick anyone this student replaces (optional).{% endif %}</p>
+          {% for r in section_reps %}<label class="d-block mb-1"><input type="checkbox" name="replace" value="{{ r.pk }}"> Replace {{ r.get_full_name|default:r.username }}{% if r.rep_until %} (until {{ r.rep_until|date:"j M Y" }}){% endif %}</label>{% endfor %}
+          {% endif %}
+          <button class="lr-btn lr-block mt-2" name="action" value="approve_request" type="submit">Approve as class representative</button>
+        </form>
+        <form method="post" action="{% url 'accounts:manage_action' target.pk %}" class="mt-3">{% csrf_token %}
+          <input type="hidden" name="request_id" value="{{ pending.pk }}">
+          <label for="reason">Reason for rejecting</label>
+          <input class="form-control" id="reason" name="reason" maxlength="300">
+          <button class="lr-btn lr-danger lr-block mt-2" name="action" value="reject_request" type="submit">Reject request</button>
+        </form>
+      </section>
+      {% endif %}
+      <section class="lr-section">
+        <h2>Actions</h2>
+        <form method="post" action="{% url 'accounts:manage_action' target.pk %}" class="d-grid gap-2">{% csrf_token %}
+          {% if not target.is_verified %}<button class="lr-btn" name="action" value="verify" type="submit">Verify this account</button>{% endif %}
+          {% if target.is_class_rep %}<button class="lr-btn lr-danger" name="action" value="revoke_rep" type="submit">Remove upload access</button>{% endif %}
+          {% if is_admin %}
+            {% if target.is_active %}<button class="lr-btn lr-danger" name="action" value="deactivate" type="submit">Deactivate account</button>
+            {% else %}<button class="lr-btn" name="action" value="activate" type="submit">Reactivate account</button>{% endif %}
+          {% endif %}
+        </form>
+        {% if target.is_verified and not target.is_class_rep and not is_admin %}<p class="lr-muted mb-0">Nothing to do for this account.</p>{% endif %}
+      </section>
+      {% if is_admin and target.role != 'admin' %}
+      <section class="lr-section">
+        <h2>Role (administrator only)</h2>
+        <form method="post" action="{% url 'accounts:manage_action' target.pk %}">{% csrf_token %}
+          <div class="mb-2"><label for="role">Role</label>
+            <select class="form-select" id="role" name="role">{% for value, label in role_choices %}<option value="{{ value }}"{% if target.role == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+          <div class="mb-2"><label for="department">Moderator's department</label>
+            <select class="form-select" id="department" name="department">
+              <option value="all">All departments</option>
+              {% for d in departments %}<option value="{{ d.pk }}"{% if target.moderator_department_id == d.pk %} selected{% endif %}>{{ d.name }}</option>{% endfor %}
+            </select><span class="lr-help">Used only when the role is Moderator.</span></div>
+          <button class="lr-btn lr-ghost lr-block" name="action" value="set_role" type="submit">Save role</button>
+        </form>
+      </section>
+      {% endif %}
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}
