@@ -88,8 +88,14 @@ Nothing here is verified Infolink policy. Items marked **ASK** need a real answe
 
 ## Increment 5.5 assumptions (look and feel)
 - Dark mode follows the device setting until the person presses the Theme button (Auto -> Light -> Dark). The choice is kept in that browser only (localStorage); it is not stored on the server and does not follow the person to another device.
-- Animation is decoration only: floating bubbles appear only on the landing page and the sign-in / sign-up side panel (fewer on phones), plus short page, card and button transitions. Everything stops when the device asks for reduced motion.
+- Animation is decoration only (see Increment 5.6 below), plus short page, card and button transitions. Everything stops when the device asks for reduced motion.
 - Bootstrap, Google Fonts and the theme script still load from the internet; the Bootstrap dark theme is switched with `data-bs-theme`.
 - Contrast of the main text/background pairs was checked by calculation (at least 4.5:1) in both themes. No formal accessibility audit or screen-reader test was done.
 - Colours are defined as roles (--bar, --btn, --link, --warn-bg ...) in one place in `static/css/app.css`; a different institution colour set means changing those tokens.
 - After a CSS update, browsers may keep an old stylesheet; the stylesheet link carries a version (`ASSET_VERSION`, from the file's modification time) to prevent that. In production, hashed file names do the same job.
+
+## Increment 5.6 assumptions (landing and sign-in art)
+- The book, the shelf and the wall are pure CSS drawings: no images, no animation library, hidden from screen readers (aria-hidden). The page text on the book ("Past exams", "Joins", ...) is invented decoration, not real course content. The spine labels are generic subject words, not Infolink's course list.
+- The book uses 3D transforms; very old browsers show it flat. When the device asks for reduced motion, nothing moves.
+- The shelf is repeated eight times in the page so it loops smoothly on wide screens; this adds some page weight (decorative markup only).
+- The old floating bubbles were removed.

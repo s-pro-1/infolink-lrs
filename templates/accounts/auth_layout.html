@@ -3,10 +3,13 @@
 {% block content %}
 <div class="lr-auth">
   <div class="lr-auth-side">
-    <span class="lr-bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    {% include "accounts/_wall.html" %}
     <h2>{% block side_heading %}Everything for your courses, in one place.{% endblock %}</h2>
     <p>{% block side_text %}Notes, past exams and tutorials shared by students and lecturers, and checked by a moderator first.{% endblock %}</p>
   </div>
+  <div class="lr-authstrip" aria-hidden="true"><div class="lr-shelf compact"><div class="lr-shelf-track">
+    {% for _ in "12345678" %}<div class="lr-shelf-group">{% include "core/_shelf_spines.html" %}</div>{% endfor %}
+  </div></div><div class="lr-plank" aria-hidden="true"></div></div>
   <div class="lr-auth-main">
     <div class="lr-auth-box">
       <h1>{% block heading %}{% endblock %}</h1>

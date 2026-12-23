@@ -70,7 +70,7 @@ Verify users in Django admin: Users -> select -> "Verify selected users".
 Staff use **Manage users** (top menu, "Users") to verify lecturers and approve class representative requests.
 
 ## Look and theme
-`static/css/app.css` starts with colour tokens for the light and dark palettes (the two dark blocks must stay identical; a test checks this). The header button cycles Auto, Light and Dark. Bubbles are CSS only and live on the landing and sign-in pages.
+`static/css/app.css` starts with colour tokens for the light and dark palettes (the two dark blocks must stay identical; a test checks this). The header button cycles Auto, Light and Dark. The animated book, the shelf and the sign-in book wall are CSS only (templates `core/_book.html`, `core/_shelf_spines.html`, `accounts/_wall.html`).
 
 ## Reports, analytics and limits
 - Any signed-in user can use **Report a problem** on approved material; moderators handle it under **Review -> Reports**.

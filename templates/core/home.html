@@ -1,33 +1,52 @@
 {% extends "base.html" %}
+{% block title %}{{ PLATFORM_NAME }}{% endblock %}
 {% block content %}
 <section class="lr-hero">
-  <span class="lr-bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
   <div class="lr-inner">
     <div>
       <h1>Course materials from your own classmates and lecturers, in one place.</h1>
       <p>Find lecture notes, past exams and tutorials for the courses you take at {{ INSTITUTION_NAME }}. Every upload is checked by a moderator before you see it.</p>
       <a class="lr-btn lr-on-dark" href="{% url 'accounts:register' %}">Create your account</a>
       <a class="lr-btn lr-ghost-dark ms-2" href="{% url 'accounts:login' %}">Log in</a>
+      <ul class="lr-points">
+        <li>Sorted by department and course</li>
+        <li>Suggestions that tell you why they were picked</li>
+        <li>Works on your phone</li>
+      </ul>
     </div>
-    <ul class="lr-spines" aria-label="Kinds of material you can find">
-      <li class="lr-spine" style="--w: 100%">Lecture notes <small>PDF, Word, text</small></li>
-      <li class="lr-spine" style="--w: 92%">Past examinations <small>by course</small></li>
-      <li class="lr-spine" style="--w: 84%">Assignments <small>and study guides</small></li>
-      <li class="lr-spine" style="--w: 96%">Presentations <small>PowerPoint</small></li>
-      <li class="lr-spine" style="--w: 78%">Video tutorials <small>YouTube links</small></li>
-    </ul>
+    {% include "core/_book.html" %}
   </div>
 </section>
 
+<section class="lr-shelfband">
+  <div class="lr-inner">
+    <h2>Notes, past exams and tutorials, shelved by course</h2>
+    <p>Search by title, topic or course code, or let the For you page show what fits your courses.</p>
+  </div>
+  <div class="lr-shelf" aria-hidden="true"><div class="lr-shelf-track">
+    {% for _ in "12345678" %}<div class="lr-shelf-group">{% include "core/_shelf_spines.html" %}</div>{% endfor %}
+  </div></div>
+  <div class="lr-plank" aria-hidden="true"></div>
+</section>
+
 <div class="lr-inner">
+  <section class="lr-how" aria-labelledby="how-h">
+    <h2 id="how-h">How it works</h2>
+    <ol>
+      <li><h3>Create your account</h3><p>Sign up and choose your department and the courses you take.</p></li>
+      <li><h3>Find what you need</h3><p>Browse and search, or open For you to see picks with a short reason for each.</p></li>
+      <li><h3>Save, rate and share</h3><p>Save what you need and rate what helped. Class representatives and lecturers can share their own material once a moderator has checked it.</p></li>
+    </ol>
+  </section>
+
   <div class="lr-roles">
     <div>
       <h2>Students</h2>
-      <p>Pick your department and courses, then browse what others have shared. Add your own notes when you have something useful.</p>
+      <p>Pick your department and courses, then browse what others have shared. Save and rate what helps you.</p>
     </div>
     <div>
-      <h2>Lecturers</h2>
-      <p>Share materials directly with the students taking your course. An administrator verifies lecturer accounts first.</p>
+      <h2>Lecturers and class representatives</h2>
+      <p>Share materials directly with the students taking your course. An administrator or moderator verifies the account first.</p>
     </div>
     <div>
       <h2>Moderators</h2>
@@ -35,4 +54,11 @@
     </div>
   </div>
 </div>
+
+<section class="lr-closing">
+  <div class="lr-inner">
+    <h2>Find the notes for your next course.</h2>
+    <a class="lr-btn lr-on-dark" href="{% url 'accounts:register' %}">Create your account</a>
+  </div>
+</section>
 {% endblock %}

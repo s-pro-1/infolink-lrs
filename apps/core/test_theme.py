@@ -15,17 +15,47 @@ class ThemeMarkupTests(TestCase):
             self.assertIn("data-theme-toggle", html)
             self.assertIn('name="color-scheme"', html)
 
-    def test_bubbles_only_on_landing_and_sign_in_pages(self):
-        for name in ("core:home", "accounts:login", "accounts:register"):
-            self.assertContains(self.client.get(reverse(name)), 'class="lr-bubbles"')
+    def test_book_only_on_landing_and_wall_only_on_sign_in_pages(self):
+        home = self.client.get(reverse("core:home"))
+        self.assertContains(home, 'class="lr-bookwrap" aria-hidden="true"')
+        self.assertContains(home, "lr-shelf-track")
+        self.assertNotContains(home, "lr-wall")
+        for name in ("accounts:login", "accounts:register"):
+            page = self.client.get(reverse(name))
+            self.assertContains(page, 'class="lr-wall" aria-hidden="true"')
+            self.assertContains(page, "lr-authstrip")
+            self.assertNotContains(page, "lr-bookwrap")
         for name in ("core:about", "core:privacy", "core:acceptable_use"):
-            self.assertNotContains(self.client.get(reverse(name)), "lr-bubbles")
+            page = self.client.get(reverse(name))
+            for marker in ("lr-bookwrap", "lr-wall", "lr-shelf-track"):
+                self.assertNotContains(page, marker)
         User.objects.create_user("bob", "bob@example.com", PASSWORD)
         self.client.login(username="bob", password=PASSWORD)
-        self.assertNotContains(self.client.get(reverse("core:dashboard")), "lr-bubbles")
+        dash = self.client.get(reverse("core:dashboard"))
+        for marker in ("lr-bookwrap", "lr-wall", "lr-shelf-track"):
+            self.assertNotContains(dash, marker)
 
-    def test_bubbles_are_hidden_from_screen_readers(self):
-        self.assertContains(self.client.get(reverse("core:home")), 'class="lr-bubbles" aria-hidden="true"')
+    def test_landing_keeps_real_headings_and_calls_to_action(self):
+        home = self.client.get(reverse("core:home"))
+        self.assertContains(home, "<h1>")
+        self.assertContains(home, reverse("accounts:register"))
+        self.assertContains(home, reverse("accounts:login"))
+        self.assertContains(home, "How it works")
+
+    def test_decorative_art_has_no_readable_text_for_screen_readers(self):
+        html = self.client.get(reverse("core:home")).content.decode()
+        # the book and the shelf are hidden from assistive technology
+        self.assertEqual(html.count('class="lr-bookwrap" aria-hidden="true"'), 1)
+        self.assertIn('class="lr-shelf" aria-hidden="true"', html)
+
+    def test_all_book_animations_are_defined(self):
+        from django.contrib.staticfiles import finders
+        css = open(finders.find("css/app.css")).read()
+        for name in ("lr-leaf-1", "lr-leaf-2", "lr-leaf-3", "lr-sway", "lr-drift", "lr-up"):
+            self.assertIn("@keyframes " + name, css)
+        for cls in ("n1", "n2", "n3"):  # each leaf has the class that selects its animation
+            self.assertIn(".lr-leaf." + cls, css)
+            self.assertIn("lr-leaf " + cls, self.client.get(reverse("core:home")).content.decode())
 
     def test_stylesheet_has_both_dark_blocks_and_reduced_motion(self):
         from django.contrib.staticfiles import finders
