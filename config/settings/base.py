@@ -66,6 +66,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.core.context_processors.branding",
+                "apps.core.context_processors.staff_counts",
                 "apps.notifications.context_processors.unread",
                 "apps.interactions.context_processors.bookmarks",
             ],
@@ -110,6 +111,13 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # only through Django views that check permissions. Replaced by private cloud
 # storage at deployment (see apps/resources/storage.py).
 PRIVATE_MEDIA_ROOT = Path(env("PRIVATE_MEDIA_ROOT", str(BASE_DIR / "private_media")))
+# "local" (folder above) or "s3" (private S3-compatible bucket, e.g. Cloudflare R2).
+PRIVATE_STORAGE = env("PRIVATE_STORAGE", "local")
+R2_BUCKET = env("R2_BUCKET", "")
+R2_ENDPOINT_URL = env("R2_ENDPOINT_URL", "")  # https://<account id>.r2.cloudflarestorage.com
+R2_ACCESS_KEY_ID = env("R2_ACCESS_KEY_ID", "")
+R2_SECRET_ACCESS_KEY = env("R2_SECRET_ACCESS_KEY", "")
+R2_REGION = env("R2_REGION", "auto")
 MAX_UPLOAD_MB = int(env("MAX_UPLOAD_MB", "20"))
 UPLOADS_PER_HOUR = int(env("UPLOADS_PER_HOUR", "20"))
 

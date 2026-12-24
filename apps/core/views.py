@@ -44,7 +44,7 @@ def analytics(request):
 
 @login_required
 def dashboard(request):
-    """Role-aware landing page. Resource widgets are added in later increments."""
+    """Home page after login: recommendations first for students, quick actions for staff."""
     user = request.user
     ctx = {"enrolled": [], "awaiting_approval": not user.has_access}
     if user.is_student:
@@ -62,15 +62,25 @@ def dashboard(request):
         ctx.update(
             enrolled=enrolled, steps=steps, steps_done=done,
             steps_percent=round(100 * done / len(steps)),
-            course_materials=(Resource.objects.approved()
-                              .filter(course__in=enrolled)
-                              .select_related("course", "category").order_by("-created_at")[:6]),
+            show_checklist=done < len(steps),
         )
-        picks = engine.recommended_for_you(user, 4)
-        vids = engine.recommended_videos(user, 3)
-        tracking.record_impressions(user, picks, "foryou")
-        tracking.record_impressions(user, vids, "videos")
-        ctx.update(picks=picks, video_picks=vids)
+        if user.has_access:
+            rec = engine.build_context(user)
+            picks = engine.recommended_for_you(user, 8)
+            vids = engine.recommended_videos(user, 4)
+            seen = {r.pk for r in picks} | {r.pk for r in vids}
+            fresh = [r for r in engine.resources_for_courses(user, 12) if r.pk not in seen][:4]
+            tracking.record_impressions(user, picks, "foryou")
+            tracking.record_impressions(user, vids, "videos")
+            tracking.record_impressions(user, fresh, "courses")
+            ctx.update(
+                picks=picks, video_picks=vids, course_materials=fresh,
+                cold_start=not (rec.has_profile_signals or rec.has_behavior_signals),
+            )
+    elif user.has_access:
+        recent = engine.recently_added(4)
+        tracking.record_impressions(user, recent, "recent")
+        ctx["recent"] = recent
     if user.is_moderator:
         from apps.accounts.user_admin import waiting_users
         ctx["waiting_users"] = waiting_users(user).count()

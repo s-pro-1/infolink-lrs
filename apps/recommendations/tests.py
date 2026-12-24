@@ -159,19 +159,25 @@ class ColdStartTests(RecFixture):
         self.assertFalse(engine.has_personal_signals(newbie))
         self.assertEqual(self.titles(newbie), ["Anything"])
         self.client.force_login(newbie)
-        resp = self.client.get(reverse("recommendations:for_you"))
+        resp = self.client.get(reverse("core:dashboard"))
         self.assertTrue(resp.context["cold_start"])
         self.assertContains(resp, "We do not know much about you yet")
 
     def test_empty_platform_does_not_crash(self):
         self.client.force_login(self.bob)
-        self.assertEqual(self.client.get(reverse("recommendations:for_you")).status_code, 200)
         self.assertEqual(self.client.get(reverse("core:dashboard")).status_code, 200)
 
-    def test_lecturer_can_use_for_you(self):
+    def test_lecturer_home_shows_recently_added(self):
         self.approved(title="Anything")
         self.client.force_login(self.lecturer)
-        self.assertEqual(self.client.get(reverse("recommendations:for_you")).status_code, 200)
+        page = self.client.get(reverse("core:dashboard"))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "Recently added")
+        self.assertContains(page, "Anything")
+
+    def test_old_for_you_link_goes_to_home(self):
+        self.client.force_login(self.bob)
+        self.assertRedirects(self.client.get(reverse("recommendations:for_you")), reverse("core:dashboard"))
 
     def test_login_required(self):
         self.assertEqual(self.client.get(reverse("recommendations:for_you")).status_code, 302)
@@ -238,22 +244,63 @@ class TrackingTests(RecFixture):
 
 
 class PageTests(RecFixture):
-    def test_dashboard_and_for_you_render_recommendations_and_log_impressions(self):
+    def test_home_shows_picks_with_reasons_and_logs_impressions(self):
         set_student_courses(self.bob, [self.course])
         self.approved(title="Dash pick", course=self.course)
         self.video("Dash video", course=self.course)
         self.client.force_login(self.bob)
         resp = self.client.get(reverse("core:dashboard"))
-        self.assertContains(resp, "Recommended for you")
+        self.assertContains(resp, "Picked for you")
         self.assertContains(resp, "Dash pick")
-        self.assertContains(resp, "Recommended videos")
+        self.assertContains(resp, "Videos you may like")
+        self.assertContains(resp, "?src=foryou")
+        self.assertContains(resp, 'class="lr-reason"')
         self.assertGreaterEqual(RI.objects.filter(kind="impression", user=self.bob).count(), 2)
-        page = self.client.get(reverse("recommendations:for_you"))
-        self.assertContains(page, "Picked for you")
-        self.assertContains(page, "?src=foryou")
 
-    def test_nav_has_for_you_notifications_and_saved(self):
+    def test_picks_come_before_checklist_and_checklist_hides_when_complete(self):
+        set_student_courses(self.bob, [self.course])
+        self.approved(title="Dash pick", course=self.course)
         self.client.force_login(self.bob)
         html = self.client.get(reverse("core:dashboard")).content.decode()
-        for needle in ("/for-you/", "/notifications/", "/library/"):
+        if "Set up your profile" in html:
+            self.assertLess(html.index("Picked for you"), html.index("Set up your profile"))
+        profile = self.bob.student_profile
+        profile.department, profile.program, profile.interests = self.dept, self.program, "algorithms"
+        profile.save()
+        html = self.client.get(reverse("core:dashboard")).content.decode()
+        self.assertNotIn("Set up your profile", html)
+
+    def test_new_in_your_courses_does_not_repeat_picks(self):
+        set_student_courses(self.bob, [self.course])
+        self.approved(title="Only one", course=self.course)
+        self.client.force_login(self.bob)
+        resp = self.client.get(reverse("core:dashboard"))
+        self.assertEqual(resp.content.decode().count(">Only one<"), 1)
+
+    @override_settings(REQUIRE_STUDENT_APPROVAL=True)
+    def test_student_waiting_for_approval_sees_no_materials(self):
+        fresh = User.objects.create_user("waiting", "waiting@example.com", PW)
+        StudentProfile.objects.create(user=fresh, department=self.dept)
+        self.approved(title="Hidden until approved")
+        self.client.force_login(fresh)
+        page = self.client.get(reverse("core:dashboard"))
+        self.assertContains(page, "waiting for approval")
+        self.assertNotContains(page, "Hidden until approved")
+
+    def test_menu_is_short_for_students(self):
+        self.client.force_login(self.bob)
+        html = self.client.get(reverse("core:dashboard")).content.decode()
+        for needle in ("/notifications/", "/library/", "/resources/"):
             self.assertIn(needle, html)
+        self.assertNotIn("/for-you/", html)
+        self.assertNotIn(">For you<", html)
+        self.assertNotIn(">Videos<", html)
+        self.assertNotIn("Manage", html)
+
+    def test_manage_menu_only_for_staff_with_counts(self):
+        self.client.force_login(self.mod)
+        html = self.client.get(reverse("core:dashboard")).content.decode()
+        for needle in ("Manage", "/accounts/manage/", "/moderation/", "/moderation/reports/", "/analytics/"):
+            self.assertIn(needle, html, needle)
+        self.client.force_login(self.lecturer)
+        self.assertNotIn("lr-manage", self.client.get(reverse("core:dashboard")).content.decode())

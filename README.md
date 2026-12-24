@@ -101,6 +101,9 @@ apps/
   accounts/   (also: Manage users pages, upload-access requests, user_admin.py rules)
   interactions/    bookmarks, ratings, reviews (and moderator hiding)
   notifications/   in-platform notifications, admin announcements
-  recommendations/ scoring engine, impression/click tracking, For-you page
+  recommendations/ scoring engine, impression/click tracking (shown on the Home page)
 docs/       architecture, assumptions, roadmap
 ```
+
+## Deployment
+See `docs/DEPLOY.md` (Render + PostgreSQL + Cloudflare R2). Local development keeps using SQLite and a local private folder; production is switched by environment variables (`PRIVATE_STORAGE=s3`, `DATABASE_URL`, ...).

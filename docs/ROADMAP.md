@@ -11,7 +11,9 @@
 | 5 | Resource reporting, staff analytics page, security hardening (rate limits, headers, deploy check), privacy and acceptable-use pages with sign-up acceptance | **Done** |
 | 5.5 | Visual redesign: dark mode (follows device, Auto/Light/Dark button), colour tokens, gentle motion | **Done** |
 | 5.6 | Landing and sign-in art: animated page-turning book, drifting bookshelf, scrolling book wall on sign-in/sign-up (replaces the bubbles) | **Done** |
-| 6 | Full test pass on PostgreSQL, deployment, report chapters, demo | |
+| 5.7 | Dashboard becomes Home with the recommendations (picks with reasons, new in your courses, videos); `/for-you/` redirects to Home; shorter menu (Home, Browse, bell, Manage for staff, account); Videos folded into Browse | **Done** |
+| 6 | PostgreSQL test pass, cloud storage (R2), shared rate-limit cache, deployment blueprint and guide, first-admin command | **Code done; actual deployment pending** |
+| 7 | Deploy for real, real ClamAV test, final docs, demo | |
 
 Each increment must end with working, tested functionality before the next begins.
 Scoping advice: if time runs short, drop reviews and the analytics charts first; keep moderation,

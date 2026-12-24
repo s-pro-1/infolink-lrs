@@ -99,3 +99,22 @@ Nothing here is verified Infolink policy. Items marked **ASK** need a real answe
 - The book uses 3D transforms; very old browsers show it flat. When the device asks for reduced motion, nothing moves.
 - The shelf is repeated eight times in the page so it loops smoothly on wide screens; this adds some page weight (decorative markup only).
 - The old floating bubbles were removed.
+
+## Increment 5.7 assumptions (Home and menu)
+- The student dashboard is the Home page and holds the recommendations. The separate "For you" page was removed; `/for-you/` redirects to Home so old links and bookmarks still work. The scoring engine is unchanged.
+- Order on Home: picks with a short reason, new material in the student's courses (items already shown as picks are not repeated), videos, then the side column (courses, share material, activity, and the profile checklist, which disappears once the three steps are done).
+- A student waiting for approval sees no materials on Home (same rule as Browse).
+- Lecturers and staff see their quick actions plus "Recently added"; picks are personalised for students only.
+- Videos are no longer a separate menu item; they are found with the "Videos only" filter in Browse (the old Video tutorials page still works at its address).
+- Staff tools (Users, Review queue, Reports, Analytics) sit under one "Manage" menu with waiting counts. The counts are computed only on pages a moderator opens, with one small query each; this is not load-tested.
+
+## Increment 6 assumptions (deployment preparation)
+- The full test suite (now including new tests) was run against a real PostgreSQL 16 server in the build environment and passes; this found one test helper that broke on PostgreSQL (fixed). The application code needed no change for PostgreSQL. Performance on PostgreSQL was not measured.
+- Cloud storage: `PRIVATE_STORAGE=s3` stores uploaded files in a private S3-compatible bucket (written for Cloudflare R2). It was verified against a SIMULATED S3 server (moto), including upload, download through the Django view, no-overwrite and "no public URL". It has NOT been run against the real Cloudflare R2 service.
+- The scanner client was checked against a fake clamd that speaks the real INSTREAM protocol over a TCP socket. A real ClamAV daemon has NOT been tried; a real EICAR test is step 5 of docs/DEPLOY.md.
+- In production, uploaded files can be approved only after a clean scan (fail closed). Running ClamAV needs a paid server with about 2 GB of memory. For a short supervised demo, `ALLOW_APPROVE_WITHOUT_SCAN=true` can be set; files are then not virus-checked, which must be stated in the report.
+- Rate limits and login throttling use a database cache in production so all server workers share the counters (the cache table is created at each deploy). The database cache is not strictly atomic, so under heavy parallel abuse a few extra requests can slip through; Redis would be stronger (`REDIS_URL`).
+- Without a mail server, password-reset e-mails are printed to the server log, not delivered.
+- Render's free database expires after 30 days and the free web service sleeps when idle; this is acceptable for a demonstration only.
+- The first administrator is created from environment variables by `ensure_admin` (no terminal is needed). The password variable must be removed after the first deploy.
+- Nothing has yet been deployed to the real Render or Cloudflare services.

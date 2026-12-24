@@ -482,3 +482,15 @@ button.lr-link:hover { color: var(--accent-ink); }
   63.5% { transform: translateZ(.9em) rotateY(-90deg); animation-timing-function: ease-in-out; }
   69%, 100% { transform: translateZ(0.08em) rotateY(0deg); }
 }
+
+/* ---------- Increment 5.7: simpler menu ---------- */
+.lr-nav a.lr-bell { display: inline-flex; align-items: center; }
+.lr-nav a.lr-bell svg { display: block; }
+.lr-nav a.lr-bell .lr-badge { margin-left: .2rem; }
+.lr-dropdown.lr-manage > summary { max-width: none; overflow: visible; display: inline-flex; align-items: center; }
+.lr-dropdown.lr-manage > summary .lr-badge { margin-left: .4rem; }
+.lr-nav .lr-dropmenu a { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.lr-dropmenu .lr-badge { margin-left: 0; }
+.lr-nav .lr-dropdown + .lr-dropdown { margin-left: .5rem; }
+.lr-nav .lr-dropdown.lr-manage { margin-right: .1rem; }
+.lr-dropdown > summary::after { margin-left: .15rem; }

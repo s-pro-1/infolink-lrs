@@ -1,24 +1,80 @@
-# Render blueprint (starting point; adjust plan/region as needed).
+# Render blueprint: web service + PostgreSQL. See docs/DEPLOY.md for the click-by-click guide.
+# Values marked "sync: false" are asked for in the Render dashboard (they are secrets or depend on your accounts).
 services:
   - type: web
     name: learning-resource-hub
     runtime: python
-    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
-    startCommand: gunicorn config.wsgi:application
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate && python manage.py createcachetable && python manage.py ensure_admin
+    startCommand: gunicorn config.wsgi:application --workers 2 --timeout 60
     healthCheckPath: /health/
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
       - key: DJANGO_SETTINGS_MODULE
         value: config.settings.prod
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DJANGO_ALLOWED_HOSTS
-        sync: false
+        sync: false          # your own domain, if you have one (the onrender.com name is added automatically)
       - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: TRUSTED_PROXY_COUNT
+        value: "1"
+      - key: CONTACT_EMAIL
+        sync: false          # the mailbox shown on the privacy page
+      # First administrator (no terminal is needed). Delete the PASSWORD variable after the first deploy.
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
         sync: false
       - key: DATABASE_URL
         fromDatabase:
           name: lrs-db
           property: connectionString
+      # Private file storage (Cloudflare R2). Without these, uploads would vanish on every deploy.
+      - key: PRIVATE_STORAGE
+        value: s3
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ENDPOINT_URL
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      # Virus scanning needs a ClamAV daemon reachable over the network (see docs/DEPLOY.md).
+      # Until it is set up, approval of uploaded files is blocked in production (fail closed).
+      - key: RESOURCE_SCANNER
+        value: apps.resources.scanning.ClamAVScanner
+      - key: CLAMAV_HOST
+        sync: false
+      - key: CLAMAV_PORT
+        value: "3310"
+      # Optional mail server (password-reset e-mails). Without it the e-mail text goes to the log.
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+
+  # OPTIONAL daily job (Render charges a small fee for cron jobs, so it is commented out).
+  # Without it, class-representative access still ends on the right day (the date is checked on every
+  # upload); only the "access ended" notice and the 30-day reminder wait until someone runs
+  # `python manage.py expire_class_reps`.
+  # - type: cron
+  #   name: lrs-expire-class-reps
+  #   runtime: python
+  #   schedule: "0 3 * * *"
+  #   buildCommand: pip install -r requirements.txt
+  #   startCommand: python manage.py expire_class_reps
+  #   envVars: (same DATABASE_URL, DJANGO_SECRET_KEY, DJANGO_SETTINGS_MODULE as the web service)
+
 databases:
   - name: lrs-db
     databaseName: lrs
+    plan: free   # the free plan expires after 30 days; choose a paid plan for anything lasting
