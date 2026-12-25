@@ -194,3 +194,57 @@ class CoreViewTests(TestCase):
         u = User.objects.create_user("lec", "lec@example.com", PASSWORD, role=User.Role.LECTURER)
         self.client.force_login(u)
         self.assertContains(self.client.get(reverse("core:dashboard")), "waiting for administrator verification")
+
+
+class OptionalEmailTests(AcademicFixtureMixin, TestCase):
+    """Email is optional (Increment 5.10): needed only to reset a password by e-mail."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()  # sign-up is rate limited per address; these tests sign up several times
+        self.addCleanup(cache.clear)
+
+    def test_register_without_email_works(self):
+        r = self.client.post(reverse("accounts:register"), reg_data(email=""))
+        self.assertEqual(r.status_code, 302)
+        user = User.objects.get(username="selam")
+        self.assertEqual(user.email, "")
+        self.assertTrue(user.is_student)
+
+    def test_many_accounts_can_have_no_email_but_given_emails_stay_unique(self):
+        self.client.post(reverse("accounts:register"), reg_data(username="a1", email=""))
+        self.client.logout()
+        self.client.post(reverse("accounts:register"), reg_data(username="a2", email=""))
+        self.assertEqual(User.objects.filter(email="").count(), 2)
+        self.client.logout()
+        self.client.post(reverse("accounts:register"), reg_data(username="a3", email="same@example.com"))
+        self.client.logout()
+        r = self.client.post(reverse("accounts:register"), reg_data(username="a4", email="SAME@example.com"))
+        self.assertContains(r, "already exists")
+        self.assertFalse(User.objects.filter(username="a4").exists())
+
+    def test_database_itself_refuses_a_second_equal_email(self):
+        from django.db import IntegrityError, transaction
+        User.objects.create_user("d1", "dup@example.com", PASSWORD)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            User.objects.create_user("d2", "DUP@example.com", PASSWORD)
+        User.objects.create_user("d3", "", PASSWORD)
+        User.objects.create_user("d4", "", PASSWORD)  # blank is allowed any number of times
+
+    def test_profile_can_clear_or_add_email(self):
+        user = User.objects.create_user("stu9", "old@example.com", PASSWORD)
+        StudentProfile.objects.create(user=user)
+        self.client.force_login(user)
+        data = {"u-first_name": "S", "u-last_name": "T", "u-email": "", "p-current_level": 1, "p-interests": ""}
+        r = self.client.post(reverse("accounts:profile"), data)
+        self.assertIn(r.status_code, (200, 302))
+        user.refresh_from_db()
+        self.assertEqual(user.email, "")
+
+    def test_register_page_says_email_is_optional_and_username_can_be_student_id(self):
+        html = self.client.get(reverse("accounts:register")).content.decode()
+        self.assertIn("Email (optional)", html)
+        self.assertIn("Use your student ID if you have one", html)
+
+    def test_password_reset_page_tells_people_without_email_what_to_do(self):
+        self.assertContains(self.client.get(reverse("accounts:password_reset")), "ask an administrator")

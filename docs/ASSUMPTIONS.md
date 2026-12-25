@@ -128,3 +128,9 @@ Nothing here is verified Infolink policy. Items marked **ASK** need a real answe
 - On Home, a student who has picked courses sees those courses as spines on the plank (decorative, hidden from screen readers; the same courses are listed as text under My courses). A student with no courses, and every other role, still sees the drifting shelf.
 - Colours were changed only through the colour tokens; the light and dark text colours were re-checked against their backgrounds (all at least 4.5:1: ordinary text, muted text, links and warning text).
 - Checked in Chromium at 375/768/1280/1366 px in light and dark (no sideways scrolling, header still 56 px). Not tested with real users or on real phones.
+
+## Increment 5.10 assumptions (optional e-mail, username = student ID)
+- E-mail is optional. An account without e-mail cannot use "forgot password" by e-mail; an administrator sets a new password in `/admin/`. The sign-up and reset pages say so. A person who gives an e-mail still cannot share it with another account (checked ignoring capitals, by the form and by a database rule); any number of accounts may have none.
+- The username is the sign-in name. The sign-up page suggests the student ID. Django usernames cannot contain a slash, so if Infolink's IDs contain slashes the person must write a dash instead; the real ID format is unknown. The system does not check that a username really is a student ID (the real student ID is asked for separately in the upload-access request and checked by a moderator).
+- Privacy note: the uploader and reviewers are shown by full name, falling back to username only if no name exists; names are required at sign-up, so student IDs used as usernames are normally not shown to other students. This was not re-audited page by page.
+- The administrator created by `ensure_admin` no longer needs `DJANGO_SUPERUSER_EMAIL`.

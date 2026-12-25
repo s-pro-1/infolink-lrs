@@ -42,7 +42,7 @@ You now have four values: `R2_BUCKET`, `R2_ENDPOINT_URL`, `R2_ACCESS_KEY_ID`, `R
    - `R2_*`: the four values from step 2.
    - `CLAMAV_HOST`: leave empty until step 5.
    - `EMAIL_*` and `DEFAULT_FROM_EMAIL`: leave empty at first (see step 6).
-   - `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL`, `DJANGO_SUPERUSER_PASSWORD`: your administrator login. Use a long passphrase.
+   - `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_PASSWORD` (and, if you want one, `DJANGO_SUPERUSER_EMAIL`): your administrator login. Use a long passphrase.
 3. Press "Apply". The first build runs: install packages, collect static files, create tables, create the cache table, create the administrator.
 4. When the build is green, open the `https://....onrender.com` address. Log in at `/accounts/login/` with the administrator username and password.
 5. **Immediately remove `DJANGO_SUPERUSER_PASSWORD`** from the service's Environment page (and save). The account stays; the command never changes an existing account.

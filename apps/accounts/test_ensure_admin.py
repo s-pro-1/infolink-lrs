@@ -46,3 +46,10 @@ class EnsureAdminTests(TestCase):
         User.objects.create_user("other", "boss@example.org", "x-Long-pass-123")
         with self.assertRaises(CommandError):
             run(GOOD)
+
+    def test_email_is_optional_for_the_administrator(self):
+        env = {k: v for k, v in GOOD.items() if k != "DJANGO_SUPERUSER_EMAIL"}
+        run(env)
+        boss = User.objects.get(username="boss")
+        self.assertTrue(boss.is_superuser)
+        self.assertEqual(boss.email, "")

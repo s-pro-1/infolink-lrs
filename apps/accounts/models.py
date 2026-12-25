@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 
@@ -11,7 +12,9 @@ class User(AbstractUser):
         MODERATOR = "moderator", "Moderator"
         ADMIN = "admin", "Administrator"
 
-    email = models.EmailField(unique=True)
+    # Optional. Only needed to reset a forgotten password by e-mail. When given it must be unique
+    # (ignoring capitals); many accounts may have no e-mail at all (see Meta.constraints).
+    email = models.EmailField(blank=True)
     role = models.CharField(max_length=12, choices=Role.choices, default=Role.STUDENT)
     # Set by staff after checking the person is who they say they are.
     is_verified = models.BooleanField(default=False)
@@ -25,6 +28,12 @@ class User(AbstractUser):
     # (a global moderator); only an administrator can set this.
     moderator_department = models.ForeignKey(
         "academics.Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="moderators")
+
+    class Meta(AbstractUser.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                Lower("email"), condition=~models.Q(email=""), name="accounts_user_email_unique_when_given"),
+        ]
 
     def save(self, *args, **kwargs):
         # Superusers are always administrators; avoids a staff account with a student role.

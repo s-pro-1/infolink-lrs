@@ -1,7 +1,7 @@
 """Create the first administrator from environment variables, safely and only once.
 
 Used on hosts where there is no terminal (for example Render's free plan):
-set DJANGO_SUPERUSER_USERNAME, DJANGO_SUPERUSER_EMAIL and DJANGO_SUPERUSER_PASSWORD for the
+set DJANGO_SUPERUSER_USERNAME and DJANGO_SUPERUSER_PASSWORD (DJANGO_SUPERUSER_EMAIL is optional) for the
 first deploy, then DELETE the password variable. Running it again does nothing: it never
 changes an existing account or its password.
 """
@@ -20,14 +20,14 @@ class Command(BaseCommand):
         username = os.environ.get("DJANGO_SUPERUSER_USERNAME", "").strip()
         email = os.environ.get("DJANGO_SUPERUSER_EMAIL", "").strip()
         password = os.environ.get("DJANGO_SUPERUSER_PASSWORD", "")
-        if not (username and email and password):
+        if not (username and password):
             self.stdout.write("ensure_admin: DJANGO_SUPERUSER_* not all set; nothing to do.")
             return
         User = get_user_model()
         if User.objects.filter(username__iexact=username).exists():
             self.stdout.write(f"ensure_admin: user '{username}' already exists; left unchanged.")
             return
-        if User.objects.filter(email__iexact=email).exists():
+        if email and User.objects.filter(email__iexact=email).exists():
             raise CommandError("That e-mail address already belongs to another account.")
         try:
             validate_password(password, User(username=username, email=email))

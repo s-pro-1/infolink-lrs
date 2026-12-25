@@ -22,7 +22,9 @@ class RegistrationForm(BootstrapMixin, UserCreationForm):
     so nobody can self-assign lecturer, moderator or admin privileges."""
     first_name = forms.CharField(max_length=60)
     last_name = forms.CharField(max_length=60)
-    email = forms.EmailField()
+    email = forms.EmailField(
+        required=False, label="Email (optional)",
+        help_text="Only needed if you want to reset a forgotten password yourself. Other students never see it.")
     campus = forms.ModelChoiceField(Campus.objects.filter(is_active=True), required=False)
     department = forms.ModelChoiceField(Department.objects.all(), required=False)
     account_type = forms.ChoiceField(
@@ -45,16 +47,22 @@ class RegistrationForm(BootstrapMixin, UserCreationForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._style()
+        self.fields["username"].label = "Username"
+        self.fields["username"].help_text = (
+            "Use your student ID if you have one. Letters, digits and . - _ @ + only "
+            "(write a slash as a dash). You sign in with it.")
 
     def clean_email(self):
-        email = self.cleaned_data["email"].lower()
+        email = self.cleaned_data.get("email", "").strip().lower()
+        if not email:
+            return ""
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("An account with this email already exists.")
         return email
 
     def save(self, commit=True):
         user = super().save(commit=False)
-        user.email = self.cleaned_data["email"]
+        user.email = self.cleaned_data.get("email", "")
         # Hard-coded allow-list: public registration can only yield these two roles.
         user.role = User.Role.LECTURER if self.cleaned_data["account_type"] == "lecturer" else User.Role.STUDENT
         user.is_verified = False
@@ -112,9 +120,13 @@ class UserNamesForm(BootstrapMixin, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._style()
+        self.fields["email"].required = False
+        self.fields["email"].label = "Email (optional)"
 
     def clean_email(self):
-        email = self.cleaned_data["email"].lower()
+        email = self.cleaned_data.get("email", "").strip().lower()
+        if not email:
+            return ""
         if User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("An account with this email already exists.")
         return email
