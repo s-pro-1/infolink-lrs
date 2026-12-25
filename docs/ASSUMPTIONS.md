@@ -122,3 +122,9 @@ Nothing here is verified Infolink policy. Items marked **ASK** need a real answe
 ## Increment 5.8 assumptions (menu restored, library look)
 - The owner did not like the Increment 5.7 menu (Manage dropdown, bell, no Videos item), so the 5.6-style text menu was restored. The merged Home page (recommendations on the dashboard, `/for-you/` redirecting to it) was kept. Waiting counts now appear on the Users, Review and Reports links.
 - The library look (shelf band on Home, plank under page titles, spine-coloured card edges, bookmark ribbons) is CSS only and decorative; it was checked in Chromium at 375/768/1280/1366 px in light and dark. It has not been tested with real users, and the owner's preference is one person's opinion, not research.
+
+## Increment 5.9 assumptions (parts adopted from a second front-end design)
+- A second front-end design (made by another AI from the same written brief) was compared with this one. Only five parts were adopted, at the owner's request: the cream paper palette, the avatar in the account menu, the bookmark-icon Save button, the course-book spines on Home, and the footer. Its navigation menu, small capital-letter labels above headings and the highlighter bar under the recommendation reason were NOT adopted.
+- On Home, a student who has picked courses sees those courses as spines on the plank (decorative, hidden from screen readers; the same courses are listed as text under My courses). A student with no courses, and every other role, still sees the drifting shelf.
+- Colours were changed only through the colour tokens; the light and dark text colours were re-checked against their backgrounds (all at least 4.5:1: ordinary text, muted text, links and warning text).
+- Checked in Chromium at 375/768/1280/1366 px in light and dark (no sideways scrolling, header still 56 px). Not tested with real users or on real phones.

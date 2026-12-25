@@ -14,9 +14,16 @@
     <p>Share a good lecture or find something to read.</p>
     {% endif %}
   </div>
+  {% if enrolled %}
+  <div class="lr-coursebooks" aria-hidden="true">
+    <div class="lr-inner"><div class="lr-cbbooks">{% for c in enrolled %}<span class="lr-cbbook"><b>{{ c.code }}</b></span>{% endfor %}</div></div>
+    <div class="lr-plank"></div>
+  </div>
+  {% else %}
   <div class="lr-roomshelf" aria-hidden="true"><div class="lr-shelf compact"><div class="lr-shelf-track">
     {% for _ in "12345678" %}<div class="lr-shelf-group">{% include "core/_shelf_spines.html" %}</div>{% endfor %}
   </div></div><div class="lr-plank"></div></div>
+  {% endif %}
 </section>
 
 <div class="lr-inner lr-page">

@@ -89,3 +89,38 @@ class LoggedInLookTests(TestCase):
         user = User.objects.create_user("reader2", "reader2@example.com", PASSWORD, is_verified=True)
         self.client.force_login(user)
         self.assertNotContains(self.client.get(reverse("resources:browse")), "lr-roomshelf")
+
+
+class Increment59LookTests(TestCase):
+    """Parts taken from the other design: avatar, course spines, bookmark Save, footer."""
+
+    def _student(self, name):
+        user = User.objects.create_user(name, f"{name}@example.com", PASSWORD, is_verified=True)
+        self.client.force_login(user)
+        return user
+
+    def test_account_menu_shows_avatar_with_first_letter(self):
+        self._student("zelalem")
+        html = self.client.get(reverse("core:dashboard")).content.decode()
+        self.assertIn('<span class="lr-avatar" aria-hidden="true">Z</span>', html)
+
+    def test_course_spines_replace_generic_shelf_only_when_student_has_courses(self):
+        from apps.academics.models import Campus, Course, Department, StudentCourseEnrollment
+
+        user = self._student("withcourse")
+        # No courses yet: the drifting shelf stays.
+        html = self.client.get(reverse("core:dashboard")).content.decode()
+        self.assertIn("lr-roomshelf", html)
+        self.assertNotIn("lr-cbbook", html)
+        dept = Department.objects.create(campus=Campus.objects.create(name="Spine campus"), name="Spine dept")
+        course = Course.objects.create(department=dept, code="SP101", title="Spines", level=1)
+        StudentCourseEnrollment.objects.create(student=user, course=course)
+        html = self.client.get(reverse("core:dashboard")).content.decode()
+        self.assertIn('class="lr-coursebooks" aria-hidden="true"', html)
+        self.assertIn("<b>SP101</b>", html)
+        self.assertNotIn("lr-roomshelf", html)
+
+    def test_footer_is_on_every_page_with_its_links(self):
+        html = self.client.get(reverse("core:privacy")).content.decode()
+        self.assertIn('<footer class="lr-footer">', html)
+        self.assertIn(reverse("core:about"), html)

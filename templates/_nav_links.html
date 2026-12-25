@@ -27,7 +27,7 @@
     </form>
   {% else %}
   <details class="lr-dropdown">
-    <summary>{{ user.first_name|default:user.username }}</summary>
+    <summary><span class="lr-avatar" aria-hidden="true">{{ user.first_name|default:user.username|slice:":1"|upper }}</span><span class="lr-who">{{ user.first_name|default:user.username }}</span></summary>
     <div class="lr-dropmenu">
       {% if user.can_upload %}<a href="{% url 'resources:mine' %}">My uploads</a>{% endif %}
       <a href="{% url 'interactions:saved' %}">Saved</a>
