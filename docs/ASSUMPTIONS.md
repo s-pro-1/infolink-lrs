@@ -118,3 +118,7 @@ Nothing here is verified Infolink policy. Items marked **ASK** need a real answe
 - Render's free database expires after 30 days and the free web service sleeps when idle; this is acceptable for a demonstration only.
 - The first administrator is created from environment variables by `ensure_admin` (no terminal is needed). The password variable must be removed after the first deploy.
 - Nothing has yet been deployed to the real Render or Cloudflare services.
+
+## Increment 5.8 assumptions (menu restored, library look)
+- The owner did not like the Increment 5.7 menu (Manage dropdown, bell, no Videos item), so the 5.6-style text menu was restored. The merged Home page (recommendations on the dashboard, `/for-you/` redirecting to it) was kept. Waiting counts now appear on the Users, Review and Reports links.
+- The library look (shelf band on Home, plank under page titles, spine-coloured card edges, bookmark ribbons) is CSS only and decorative; it was checked in Chromium at 375/768/1280/1366 px in light and dark. It has not been tested with real users, and the owner's preference is one person's opinion, not research.

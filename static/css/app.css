@@ -482,15 +482,39 @@ button.lr-link:hover { color: var(--accent-ink); }
   63.5% { transform: translateZ(.9em) rotateY(-90deg); animation-timing-function: ease-in-out; }
   69%, 100% { transform: translateZ(0.08em) rotateY(0deg); }
 }
-
-/* ---------- Increment 5.7: simpler menu ---------- */
-.lr-nav a.lr-bell { display: inline-flex; align-items: center; }
-.lr-nav a.lr-bell svg { display: block; }
-.lr-nav a.lr-bell .lr-badge { margin-left: .2rem; }
-.lr-dropdown.lr-manage > summary { max-width: none; overflow: visible; display: inline-flex; align-items: center; }
-.lr-dropdown.lr-manage > summary .lr-badge { margin-left: .4rem; }
 .lr-nav .lr-dropmenu a { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 .lr-dropmenu .lr-badge { margin-left: 0; }
-.lr-nav .lr-dropdown + .lr-dropdown { margin-left: .5rem; }
-.lr-nav .lr-dropdown.lr-manage { margin-right: .1rem; }
-.lr-dropdown > summary::after { margin-left: .15rem; }
+
+/* ---------- Increment 5.8: the library look inside the site ---------- */
+/* Home: a reading-room band with a small drifting shelf under the greeting. */
+.lr-room { position: relative; background: var(--hero); color: #fff; padding: 2rem 0 0; overflow: hidden; }
+.lr-room::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(40rem 16rem at 90% -20%, rgba(244,196,48,.16), transparent 60%); }
+.lr-room .lr-inner { position: relative; z-index: 1; }
+.lr-room h1 { color: #fff; font-size: clamp(1.7rem, 3.6vw, 2.4rem); margin: 0 0 .35rem; overflow-wrap: anywhere; }
+.lr-room p { color: #dcebe6; margin: 0 0 1.1rem; max-width: 60ch; }
+.lr-roomshelf { position: relative; z-index: 1; margin-top: .4rem; }
+.lr-roomshelf .lr-shelf { padding-top: 0; }
+.lr-roomshelf .lr-shelf-track { animation-duration: 150s; }
+.lr-roomshelf .lr-plank { box-shadow: 0 6px 10px -6px rgba(0,0,0,.45); }
+
+/* Every other page: the page title stands on a shelf plank. */
+.lr-pagehead { position: relative; padding-bottom: 1rem; margin-bottom: 1.75rem; }
+.lr-pagehead::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: .5rem; border-radius: 2px;
+  background: linear-gradient(var(--plank), var(--plank-2)); box-shadow: 0 5px 8px -5px rgba(0,0,0,.35); }
+
+/* Cards read as book spines (colour cycles through the same palette as the shelf). */
+.lr-card { position: relative; border-left-width: 10px; }
+.lr-cards > .lr-card:nth-child(4n+1) { border-left-color: var(--bk-1); }
+.lr-cards > .lr-card:nth-child(4n+2) { border-left-color: var(--bk-2); }
+.lr-cards > .lr-card:nth-child(4n+3) { border-left-color: var(--bk-5); }
+.lr-cards > .lr-card:nth-child(4n+4) { border-left-color: var(--bk-6); }
+.lr-cards > .lr-card.lr-video { border-left-color: var(--bk-3); }
+.lr-card::before, .lr-card::after { content: ""; position: absolute; left: -10px; width: 10px; height: .14rem; background: rgba(255,255,255,.45); pointer-events: none; }
+.lr-card::before { top: .8rem; } .lr-card::after { bottom: .8rem; }
+.lr-card:hover { box-shadow: 0 10px 18px -10px rgba(0,0,0,.35); }
+
+/* Section headings get a small bookmark ribbon. */
+.lr-section > h2 { display: flex; align-items: center; gap: .6rem; }
+.lr-section > h2::before { content: ""; flex: none; width: .6rem; height: 1.25rem; background: var(--mark);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }

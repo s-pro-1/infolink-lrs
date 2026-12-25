@@ -38,5 +38,4 @@ def staff_counts(request):
         "nav_waiting_users": SimpleLazyObject(users),
         "nav_open_reports": SimpleLazyObject(reports),
         "nav_pending": SimpleLazyObject(pending),
-        "nav_manage_total": SimpleLazyObject(lambda: users() + reports() + pending()),
     }

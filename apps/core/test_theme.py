@@ -32,7 +32,8 @@ class ThemeMarkupTests(TestCase):
         User.objects.create_user("bob", "bob@example.com", PASSWORD)
         self.client.login(username="bob", password=PASSWORD)
         dash = self.client.get(reverse("core:dashboard"))
-        for marker in ("lr-bookwrap", "lr-wall", "lr-shelf-track"):
+        # Since Increment 5.8 Home has a small shelf (lr-roomshelf), but never the big book or the wall.
+        for marker in ("lr-bookwrap", "lr-wall"):
             self.assertNotContains(dash, marker)
 
     def test_landing_keeps_real_headings_and_calls_to_action(self):
@@ -73,3 +74,18 @@ class ThemeMarkupTests(TestCase):
         manual = css.split(':root[data-theme="dark"] {')[1].split("}")[0]
         norm = lambda block: sorted(re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", block))
         self.assertEqual(norm(auto), norm(manual))
+
+
+class LoggedInLookTests(TestCase):
+    def test_home_has_a_hidden_reading_room_shelf_and_one_h1(self):
+        user = User.objects.create_user("reader", "reader@example.com", PASSWORD, is_verified=True)
+        self.client.force_login(user)
+        html = self.client.get(reverse("core:dashboard")).content.decode()
+        self.assertIn('class="lr-roomshelf" aria-hidden="true"', html)
+        self.assertEqual(html.count("<h1"), 1)
+        self.assertIn("Hello, reader", html)
+
+    def test_shelf_art_is_only_on_home_not_on_other_pages(self):
+        user = User.objects.create_user("reader2", "reader2@example.com", PASSWORD, is_verified=True)
+        self.client.force_login(user)
+        self.assertNotContains(self.client.get(reverse("resources:browse")), "lr-roomshelf")

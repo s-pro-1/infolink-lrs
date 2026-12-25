@@ -287,20 +287,22 @@ class PageTests(RecFixture):
         self.assertContains(page, "waiting for approval")
         self.assertNotContains(page, "Hidden until approved")
 
-    def test_menu_is_short_for_students(self):
+    def test_menu_has_plain_text_links_and_no_for_you(self):
         self.client.force_login(self.bob)
         html = self.client.get(reverse("core:dashboard")).content.decode()
-        for needle in ("/notifications/", "/library/", "/resources/"):
-            self.assertIn(needle, html)
+        for needle in (">Dashboard<", ">Browse<", ">Videos<", "/notifications/", "/library/"):
+            self.assertIn(needle, html, needle)
         self.assertNotIn("/for-you/", html)
         self.assertNotIn(">For you<", html)
-        self.assertNotIn(">Videos<", html)
-        self.assertNotIn("Manage", html)
+        self.assertNotIn("lr-manage", html)
+        self.assertNotIn(">Users", html)
 
-    def test_manage_menu_only_for_staff_with_counts(self):
+    def test_staff_links_only_for_moderators(self):
         self.client.force_login(self.mod)
         html = self.client.get(reverse("core:dashboard")).content.decode()
-        for needle in ("Manage", "/accounts/manage/", "/moderation/", "/moderation/reports/", "/analytics/"):
+        for needle in (">Users", ">Review", "/moderation/reports/", "/analytics/"):
             self.assertIn(needle, html, needle)
         self.client.force_login(self.lecturer)
-        self.assertNotIn("lr-manage", self.client.get(reverse("core:dashboard")).content.decode())
+        html = self.client.get(reverse("core:dashboard")).content.decode()
+        self.assertNotIn("/moderation/reports/", html)
+        self.assertNotIn("/analytics/", html)

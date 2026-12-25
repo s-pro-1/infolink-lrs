@@ -1,10 +1,25 @@
 {% extends "base.html" %}
 {% block title %}Home - {{ PLATFORM_NAME }}{% endblock %}
 {% block content %}
-<div class="lr-inner lr-page">
-  <div class="lr-pagehead">
+<section class="lr-room">
+  <div class="lr-inner">
     <h1>Hello, {{ user.first_name|default:user.username }}</h1>
+    {% if user.is_student and not awaiting_approval %}
+    <p>Picked from your courses and interests, with the reason for each.</p>
+    {% elif user.is_moderator %}
+    <p>{% if pending_count or waiting_users or open_reports %}Waiting for you:
+      {% if pending_count %}{{ pending_count }} to review{% endif %}{% if pending_count and waiting_users or pending_count and open_reports %}, {% endif %}{% if waiting_users %}{{ waiting_users }} account{{ waiting_users|pluralize }}{% endif %}{% if waiting_users and open_reports %}, {% endif %}{% if open_reports %}{{ open_reports }} report{{ open_reports|pluralize }}{% endif %}.
+      {% else %}Nothing is waiting for you right now.{% endif %}</p>
+    {% else %}
+    <p>Share a good lecture or find something to read.</p>
+    {% endif %}
   </div>
+  <div class="lr-roomshelf" aria-hidden="true"><div class="lr-shelf compact"><div class="lr-shelf-track">
+    {% for _ in "12345678" %}<div class="lr-shelf-group">{% include "core/_shelf_spines.html" %}</div>{% endfor %}
+  </div></div><div class="lr-plank"></div></div>
+</section>
+
+<div class="lr-inner lr-page">
 
   {% if user.is_lecturer and not user.is_verified %}
   <div class="lr-flash warning">Your lecturer account is waiting for administrator verification. You can sign in, but uploading stays off until you are verified.</div>
